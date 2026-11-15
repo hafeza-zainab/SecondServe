@@ -6,6 +6,7 @@ import { resetDemoData } from "../lib/demo";
 import { seedDemoData } from "../prisma/seed";
 import { resolveActingOrganization } from "../lib/acting-as-selection";
 import { CLAIMED, EXPIRED, OPEN, PICKED_UP, ROLES, UNCOLLECTED } from "../lib/constants";
+import { calculateImpactMetrics } from "../lib/metrics";
 import {
   claimListing,
   createListing as createListingService,
@@ -525,4 +526,57 @@ test("a missing or stale acting organization falls back to a sample donor", asyn
   assert.ok(fallback);
   assert.equal(fallback.role, ROLES.DONOR);
   assert.ok(fallback.name.endsWith("(sample)"));
+});
+
+test("the home Try the demo flow posts, claims, confirms pickup, and resets", async () => {
+  await seedDemoData();
+  const [donor, otherDonor, ngo] = await Promise.all([
+    prisma.organization.findFirstOrThrow({ where: { name: "Greenfield Canteen (sample)" } }),
+    prisma.organization.findFirstOrThrow({ where: { name: "Sunrise Hostel Mess (sample)" } }),
+    prisma.organization.findFirstOrThrow({ where: { name: "Community Food Link (sample)" } })
+  ]);
+
+  async function dashboardSnapshot() {
+    const [listings, claims] = await Promise.all([
+      prisma.listing.findMany({ select: { status: true, quantityKg: true, createdAt: true } }),
+      prisma.claim.findMany({
+        select: {
+          claimedAt: true,
+          pickedUpAt: true,
+          listing: { select: { status: true, quantityKg: true, createdAt: true } }
+        }
+      })
+    ]);
+    return { metrics: calculateImpactMetrics(listings, claims), claims: claims.length };
+  }
+
+  const beforePost = await dashboardSnapshot();
+  const quantityKg = 6.25;
+  const listing = await createListingService(
+    createInput({
+      title: "Judge walkthrough meal boxes (sample)",
+      quantityKg: String(quantityKg),
+      locationText: "Test campus kitchen (sample)"
+    }),
+    donor.id
+  );
+
+  assert.equal(await claimListing(listing.id, ngo.id), "Claimed");
+  const afterClaim = await dashboardSnapshot();
+  assert.equal(afterClaim.claims, beforePost.claims + 1);
+  assert.equal(afterClaim.metrics.claimedKg - beforePost.metrics.claimedKg, quantityKg);
+  assert.equal(await markPickedUp(listing.id, otherDonor.id), "Not owner");
+  assert.equal(await prisma.listing.findUniqueOrThrow({ where: { id: listing.id } }).then((row) => row.status), CLAIMED);
+
+  assert.equal(await markPickedUp(listing.id, donor.id), "Picked up");
+  const afterPickup = await dashboardSnapshot();
+  assert.equal(afterPickup.metrics.pickedUpKg - afterClaim.metrics.pickedUpKg, quantityKg);
+  assert.equal(afterClaim.metrics.claimedKg - afterPickup.metrics.claimedKg, quantityKg);
+  assert.ok((await prisma.claim.findUniqueOrThrow({ where: { listingId: listing.id } })).pickedUpAt);
+
+  await resetDemoData();
+  assert.equal(await prisma.organization.count(), 5);
+  assert.equal(await prisma.listing.count(), 19);
+  assert.equal(await prisma.claim.count(), 14);
+  assert.equal(await prisma.listing.findUnique({ where: { id: listing.id } }), null);
 });
