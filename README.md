@@ -75,7 +75,8 @@ In this restricted sandbox, use `npm run db:init` instead of `npx prisma db push
 - `npm run reseed` — clear and recreate the local sample data; requires a `file:` database URL.
 - `npm run db:init` — initialize the local SQLite schema from `prisma/schema.sql` (used where the Prisma schema engine cannot run).
 - `npm test` — run 17 pure Node tests; run with `TZ=UTC` and `TZ=Asia/Kolkata` to check both host time zones.
-- `npm run test:db` — create a separate `test.db` with `db:init`, then run 21 database service tests; a guard refuses a configured database filename without `test`.
+- `npm run test:db` — create a separate `test.db` with `db:init`, then run 23 database service tests; a guard refuses a configured database filename without `test`.
+- `npm run check:docs` — seed a disposable `test-docs.db` and check documented sample, metric, test, and model numbers against the repository.
 - `npx tsc --noEmit` — TypeScript check.
 - `npm run build` — production build.
 - `npm run smoke` — start the production build on a free local port, check all seven pages and `/api/health`, then stop the server.
