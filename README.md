@@ -25,24 +25,21 @@ The acting-as selector lets you try the sample donor and NGO workflows without c
 
 ## Screenshots
 
-- Home: screenshot placeholder.
-- Listings: screenshot placeholder.
-- Dashboard: screenshot placeholder.
+- Home: [TODO: home screenshot]
+- Listings: [TODO: listings screenshot]
+- Dashboard: [TODO: dashboard screenshot]
 
-## How it works
+## Architecture
 
-The app uses Next.js App Router, TypeScript, Tailwind CSS, Prisma 7, and SQLite. Prisma accesses SQLite through `@prisma/adapter-libsql`. The predictor is a plain TypeScript logistic regression with weights stored in `lib/model.json`.
-
-Data model:
-
-1. **Organization** — id, name, role (`DONOR` or `NGO`), area, and creation time.
-2. **Listing** — id, donor organization, title, food type, quantity in kilograms, pickup start/end, location, string status, and creation time.
-3. **Claim** — id, one listing, NGO organization, claim time, and optional pickup time.
-
-Listing statuses are `OPEN`, `CLAIMED`, `PICKED_UP`, `EXPIRED`, and `UNCOLLECTED`; organization roles are stored as strings.
-An overdue `OPEN` listing becomes `EXPIRED`; a `CLAIMED` listing more than two hours past its pickup end becomes `UNCOLLECTED`, keeps its claim, and cannot be marked picked up.
-
-The model uses 2,400 generated rows with food type, quantity, hours until pickup end, pickup start time, and a synthetic claim label. Training and data generation use fixed seeds. The recorded held-out accuracy is 64.17%; the majority-class baseline is 55.21%. These are results on synthetic data and make no real-world accuracy claim.
+- Web: Next.js App Router, React, TypeScript, and Tailwind CSS.
+- Persistence: Prisma 7 with SQLite through `@prisma/adapter-libsql`.
+- `Organization`: name, string role (`DONOR`/`NGO`), area, and creation time.
+- `Listing`: donor, title, food type, quantity in kg, pickup window, location, string status, and creation time.
+- `Claim`: one listing, NGO, claim time, and optional pickup time.
+- Listing states: `OPEN`, `CLAIMED`, `PICKED_UP`, `EXPIRED`, `UNCOLLECTED`; roles and states are strings.
+- Expiry: overdue `OPEN` becomes `EXPIRED`; `CLAIMED` more than two hours past pickup end becomes `UNCOLLECTED` and retains its claim.
+- Predictor: plain TypeScript logistic regression using food type, kg, time to pickup end, and pickup start hour.
+- The model uses 2,400 generated rows of synthetic data; fixed-seed held-out accuracy is 64.17% versus a 55.21% majority baseline, with no real-world accuracy claim.
 
 ## Impact metric definitions
 
@@ -65,7 +62,7 @@ npm run seed
 npm run dev
 ```
 
-In this restricted sandbox, use `npm run db:init` instead of `npx prisma db push`.
+The sandbox used for this project cannot run `npx prisma db push`; there, initialize with `npm run db:init` instead.
 
 `DATABASE_URL` defaults to `file:./dev.db`; `.env.example` contains that value. The seed creates 5 sample organizations and 19 sample listings (10 `PICKED_UP`, 3 `CLAIMED`, 3 `OPEN`, 2 `EXPIRED`, and 1 `UNCOLLECTED`) with 14 claims; it skips seeding when organizations already exist. Demo data resets when the hosted server restarts or redeploys.
 
@@ -95,7 +92,7 @@ In this restricted sandbox, use `npm run db:init` instead of `npx prisma db push
 
 ## AI disclosure
 
-Built solo. Codex was used for code generation in small reviewed steps; Claude was used for code review and drafting documentation. I reviewed and tested the result.
+Codex generated code in small reviewed steps, and Claude was used for review and documentation. I reviewed and tested the result.
 
 ## What's next
 
