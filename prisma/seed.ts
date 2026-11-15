@@ -1,4 +1,5 @@
 import { prisma } from "../lib/db";
+import type { Prisma } from "../generated/prisma/client";
 import { CLAIMED, EXPIRED, OPEN, PICKED_UP, ROLES, UNCOLLECTED } from "../lib/constants";
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
@@ -13,8 +14,9 @@ function istDayAt(now: Date, daysAgo: number, hour: number) {
   ) - IST_OFFSET_MS);
 }
 
-export async function seedDemoData() {
-  const existingOrganizations = await prisma.organization.count();
+export async function seedDemoData(transaction?: Prisma.TransactionClient) {
+  const database = transaction ?? prisma;
+  const existingOrganizations = await database.organization.count();
   if (existingOrganizations > 0) {
     console.log(
       `Seed skipped: found ${existingOrganizations} existing organization(s).`
@@ -26,8 +28,7 @@ export async function seedDemoData() {
   const hoursFromNow = (hours: number) =>
     new Date(now.getTime() + hours * 60 * 60 * 1000);
 
-  const [canteen, hostelMess, caterer, foodLink, hopePantry] =
-    await prisma.$transaction(async (tx) => {
+  const createSampleData = async (tx: Prisma.TransactionClient) => {
       const canteen = await tx.organization.create({
         data: {
           name: "Greenfield Canteen (sample)",
@@ -275,15 +276,21 @@ export async function seedDemoData() {
         }
       });
 
-      return [canteen, hostelMess, caterer, foodLink, hopePantry] as const;
-    });
+  };
 
-  const [listingCount, claimCount] = await Promise.all([
-    prisma.listing.count(),
-    prisma.claim.count()
+  if (transaction) {
+    await createSampleData(transaction);
+  } else {
+    await prisma.$transaction(createSampleData);
+  }
+
+  const [organizationCount, listingCount, claimCount] = await Promise.all([
+    database.organization.count(),
+    database.listing.count(),
+    database.claim.count()
   ]);
   console.log(
-    `Seeded ${[canteen, hostelMess, caterer, foodLink, hopePantry].length} sample organizations, ${listingCount} sample listings, and ${claimCount} sample claims.`
+    `Seeded ${organizationCount} sample organizations, ${listingCount} sample listings, and ${claimCount} sample claims.`
   );
 }
 

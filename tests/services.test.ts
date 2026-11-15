@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { prisma } from "../lib/db";
 import { resetDemoData } from "../lib/demo";
+import { seedDemoData } from "../prisma/seed";
+import { resolveActingOrganization } from "../lib/acting-as-selection";
 import { CLAIMED, EXPIRED, OPEN, PICKED_UP, ROLES, UNCOLLECTED } from "../lib/constants";
 import {
   claimListing,
@@ -487,4 +489,40 @@ test("resetDemoData removes judge rows and restores the seeded dataset", async (
     const hoursAhead = (listing.pickupEnd.getTime() - Date.now()) / (60 * 60 * 1000);
     assert.ok(hoursAhead >= 4 && hoursAhead <= 30, `deadline was ${hoursAhead} hours ahead`);
   }
+});
+
+test("resetDemoData rolls back deletes when reseeding fails", async () => {
+  await seedDemoData();
+  const before = {
+    organizations: await prisma.organization.count(),
+    listings: await prisma.listing.count(),
+    claims: await prisma.claim.count()
+  };
+
+  await assert.rejects(
+    resetDemoData(async () => {
+      throw new Error("forced seed failure");
+    }),
+    /forced seed failure/
+  );
+
+  assert.deepEqual({
+    organizations: await prisma.organization.count(),
+    listings: await prisma.listing.count(),
+    claims: await prisma.claim.count()
+  }, before);
+});
+
+test("a missing or stale acting organization falls back to a sample donor", async () => {
+  await seedDemoData();
+  const sampleDonors = await prisma.organization.findMany({
+    where: { role: ROLES.DONOR },
+    orderBy: [{ createdAt: "asc" }, { name: "asc" }],
+    select: { id: true, name: true, role: true }
+  });
+
+  const fallback = resolveActingOrganization(null, sampleDonors);
+  assert.ok(fallback);
+  assert.equal(fallback.role, ROLES.DONOR);
+  assert.ok(fallback.name.endsWith("(sample)"));
 });

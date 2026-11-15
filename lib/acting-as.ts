@@ -2,6 +2,10 @@ import { cookies } from "next/headers";
 import { prisma } from "./db";
 import { ROLES } from "./constants";
 import { isValidEntityId } from "./input-limits";
+import {
+  resolveActingOrganization,
+  type ActingOrganizationSummary
+} from "./acting-as-selection";
 
 export const ACTING_ORGANIZATION_COOKIE = "secondserve-acting-org";
 
@@ -22,14 +26,12 @@ export async function getActingOrganizations() {
 export async function getActingOrganization() {
   const selectedId = await getActingOrganizationId();
 
+  let selected: ActingOrganizationSummary | null = null;
   if (selectedId) {
-    const selected = await prisma.organization.findUnique({
+    selected = await prisma.organization.findUnique({
       where: { id: selectedId },
       select: { id: true, name: true, role: true }
     });
-    if (selected && (selected.role === ROLES.DONOR || selected.role === ROLES.NGO)) {
-      return selected;
-    }
   }
 
   const donors = await prisma.organization.findMany({
@@ -37,5 +39,5 @@ export async function getActingOrganization() {
     orderBy: [{ createdAt: "asc" }, { name: "asc" }],
     select: { id: true, name: true, role: true }
   });
-  return donors.find((donor) => donor.name.endsWith("(sample)")) ?? donors[0] ?? null;
+  return resolveActingOrganization(selected, donors);
 }
