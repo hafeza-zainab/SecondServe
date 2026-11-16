@@ -24,4 +24,4 @@ Citation: Kukreja, Paras, and Pawan Kumar (2026). “FoodConnect: A Smart Web Pl
 - Treat the FoodConnect paper as related work, not as proof of SecondServe's novelty or effectiveness.
 - Keep all SecondServe dashboard figures labelled as sample data and predictor results labelled as synthetic-data results.
 - Do not present either paper's national or institutional context as a local pilot or as evidence that this prototype reduced waste.
-- The supplied ReFED DOCX was 0 bytes and could not be reviewed; it was not used as a source.
+- The supplied file named as a ReFED DOCX contains readable plain text but is not a valid DOCX package. It was not used or cited as a source.

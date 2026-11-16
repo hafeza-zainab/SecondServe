@@ -106,7 +106,7 @@ async function verifyDocuments() {
       "Kukreja, Paras, and Pawan Kumar (2026)",
       "volume 4, issue 5, May 2026, pages 525–533",
       "www.iircj.org",
-      "The supplied ReFED DOCX was 0 bytes and could not be reviewed; it was not used as a source."
+      "The supplied file named as a ReFED DOCX contains readable plain text but is not a valid DOCX package. It was not used or cited as a source."
     ];
     for (const expected of researchFacts) {
       requireText(research, expected, "research source facts/citation");
@@ -192,7 +192,7 @@ async function verifyDocuments() {
     console.log(`Docs numbers verified against ${organizations} sample organizations, ${listings.length} listings, ${claims.length} claims.`);
     console.log(`Seed metrics: ${metrics.pickedUpKg} kg picked up; ${metrics.kgWithFinalOutcome} kg with a final outcome; ${metrics.claimedKg} kg claimed awaiting pickup; ${metrics.uncollectedKg} kg uncollected; rescue rate ${metrics.rescueRate === null ? "unavailable" : formatPercent(metrics.rescueRate)}; claim rate ${metrics.claimRate === null ? "unavailable" : formatPercent(metrics.claimRate)}.`);
     console.log(`Test counts: ${pureTestCount} pure and ${databaseTestCount} database; model: ${datasetRows} rows, ${heldOutRows} held out, ${formatPercent(model.metadata.heldOutAccuracy)} accuracy vs ${formatPercent(model.metadata.majorityClassBaselineAccuracy)} baseline.`);
-    console.log("Research checks: sample size, barrier percentages, citations, and unused empty ReFED file are present.");
+    console.log("Research checks: sample size, barrier percentages, citations, and unused non-DOCX ReFED file note are present.");
   } finally {
     await prisma.$disconnect();
   }

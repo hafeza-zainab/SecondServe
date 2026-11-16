@@ -50,7 +50,7 @@ Facts below are verifiable in this repository.
 - A 2022 U.S. university foodservice survey included 57 respondents. Reported food-donation barriers included labor (44%), liability concerns (30%), infrastructure (26%), and lack of recipient partnerships (21%). The study notes measurement inconsistency and does not validate conditions in SecondServe's target setting.
 - A 2026 paper describes a related donor-to-NGO platform with listings, requests, and status tracking. Its high-level workflow is prior art; it is not evidence of SecondServe's novelty or effectiveness.
 - See [`docs/RESEARCH_CONTEXT.md`](RESEARCH_CONTEXT.md) for source descriptions and limitations.
-- The supplied ReFED DOCX was 0 bytes and was not used.
+- The supplied file named as a ReFED DOCX is plain text rather than a valid DOCX package and was not used as a source.
 
 ## Synthetic predictor
 
