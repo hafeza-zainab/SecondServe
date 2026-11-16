@@ -84,6 +84,7 @@ async function verifyDocuments() {
     const metrics = calculateImpactMetrics(listings, claims, new Date());
     const readme = readFileSync(resolve(root, "README.md"), "utf8");
     const facts = readFileSync(resolve(root, "docs/SUBMISSION_FACTS.md"), "utf8");
+    const research = readFileSync(resolve(root, "docs/RESEARCH_CONTEXT.md"), "utf8");
     const aboutSource = readFileSync(resolve(root, "app/about/page.tsx"), "utf8");
     const aboutCopy = [
       ...projectInfo.METRICS,
@@ -96,6 +97,37 @@ async function verifyDocuments() {
     requireText(readme, `${listings.length} sample listings`, "README listing count");
     requireText(readme, `with ${claims.length} claims`, "README claim count");
     requireText(facts, `${organizations} organizations, ${listings.length} listings, and ${claims.length} claims`, "submission seed counts");
+
+    const researchFacts = [
+      "surveyed 57 U.S. university foodservice representatives, one respondent from each of 57 universities",
+      "data collected September 2019–February 2020",
+      "Musicus, Aviva A.; Amsler Challamel, Ghislaine C.; McKenzie, Robert; Rimm, Eric B.; and Blondin, Stacy A. (2022)",
+      "10.3390/ijerph19116512",
+      "Kukreja, Paras, and Pawan Kumar (2026)",
+      "volume 4, issue 5, May 2026, pages 525–533",
+      "www.iircj.org",
+      "The supplied ReFED DOCX was 0 bytes and could not be reviewed; it was not used as a source."
+    ];
+    for (const expected of researchFacts) {
+      requireText(research, expected, "research source facts/citation");
+    }
+    const reportedBarriers = research.match(/They reported the following barriers to food donation: ([^.]+)\./)?.[1];
+    assert.ok(reportedBarriers, "research barrier summary is missing");
+    assert.deepEqual(
+      numericMatches(reportedBarriers, /(\d+(?:\.\d+)?)%/g),
+      [44, 30, 26, 21],
+      "research barrier percentages no longer match the reviewed PDF"
+    );
+    for (const [file, label] of [
+      ["docs/submissions/arbiter.md", "Arbiter submission"],
+      ["docs/submissions/buildathon.md", "Buildathon submission"],
+      ["docs/submissions/genhacks.md", "Genhacks submission"]
+    ] as const) {
+      const submission = readFileSync(resolve(root, file), "utf8");
+      requireText(submission, "57 U.S. university foodservice representatives", `${label} research sample size`);
+      requireText(submission, "2026", `${label} related-work year`);
+      requireText(submission, "RESEARCH_CONTEXT.md", `${label} research citation link`);
+    }
 
     const statusSummary = `${statusCounts.get("PICKED_UP") ?? 0} \`PICKED_UP\`, ${statusCounts.get("CLAIMED") ?? 0} \`CLAIMED\`, ${statusCounts.get("OPEN") ?? 0} \`OPEN\`, ${statusCounts.get("EXPIRED") ?? 0} \`EXPIRED\`, and ${statusCounts.get("UNCOLLECTED") ?? 0} \`UNCOLLECTED\``;
     requireText(readme, statusSummary, "README status counts");
@@ -160,6 +192,7 @@ async function verifyDocuments() {
     console.log(`Docs numbers verified against ${organizations} sample organizations, ${listings.length} listings, ${claims.length} claims.`);
     console.log(`Seed metrics: ${metrics.pickedUpKg} kg picked up; ${metrics.kgWithFinalOutcome} kg with a final outcome; ${metrics.claimedKg} kg claimed awaiting pickup; ${metrics.uncollectedKg} kg uncollected; rescue rate ${metrics.rescueRate === null ? "unavailable" : formatPercent(metrics.rescueRate)}; claim rate ${metrics.claimRate === null ? "unavailable" : formatPercent(metrics.claimRate)}.`);
     console.log(`Test counts: ${pureTestCount} pure and ${databaseTestCount} database; model: ${datasetRows} rows, ${heldOutRows} held out, ${formatPercent(model.metadata.heldOutAccuracy)} accuracy vs ${formatPercent(model.metadata.majorityClassBaselineAccuracy)} baseline.`);
+    console.log("Research checks: sample size, barrier percentages, citations, and unused empty ReFED file are present.");
   } finally {
     await prisma.$disconnect();
   }
