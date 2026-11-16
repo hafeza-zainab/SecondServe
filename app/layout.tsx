@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ActingAsSelector } from "../components/acting-as-selector";
 import { ResetDemoButton } from "../components/reset-demo-button";
 import { MainNav } from "../components/main-nav";
+import { GuidedDemo } from "../components/guided-demo";
 import { getActingOrganization, getActingOrganizations } from "../lib/acting-as";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default async function RootLayout({
           </div>
         </header>
         <div className="flex-1">{children}</div>
+        <GuidedDemo />
         <footer className="border-t border-line bg-panel px-4 py-6 text-center text-sm text-muted sm:px-6">
           <p>Sample data; resets when the server restarts</p>
           <a className="mt-1 inline-block underline" href="/about">About this project</a>

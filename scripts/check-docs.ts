@@ -42,6 +42,10 @@ function matchesAllowed(value: number, allowed: number[]) {
   return allowed.some((candidate) => Math.abs(candidate - value) < 0.000001);
 }
 
+function withoutResearchContext(source: string) {
+  return source.replace(/^## Research context\r?\n[\s\S]*?(?=^## |(?![\s\S]))/m, "");
+}
+
 async function verifyDocuments() {
   assert.equal(process.env.DATABASE_URL, databaseUrl, "docs check must use its isolated test database");
   const [{ prisma }, { seedDemoData }, { calculateImpactMetrics }, projectInfo] = await Promise.all([
@@ -120,9 +124,8 @@ async function verifyDocuments() {
     }
     requireText(facts, `${heldOutRows}-row held-out set`, "submission held-out row count");
 
-    const kgValues = [
-      ...numericMatches(readme + facts + aboutCopy, /(\d[\d,]*(?:\.\d+)?)\s*kg\b/gi)
-    ];
+    const metricCopy = [withoutResearchContext(readme), withoutResearchContext(facts), aboutCopy].join("\n");
+    const kgValues = numericMatches(metricCopy, /(\d[\d,]*(?:\.\d+)?)\s*kg\b/gi);
     const calculatedKg = [
       projectInfo.MEAL_KG,
       0.1,
@@ -138,7 +141,7 @@ async function verifyDocuments() {
       assert.ok(matchesAllowed(value, calculatedKg), `undocumented kg value: ${value}`);
     }
 
-    const percentageValues = numericMatches(readme + facts + aboutCopy, /(\d+(?:\.\d+)?)\s*%/g);
+    const percentageValues = numericMatches(metricCopy, /(\d+(?:\.\d+)?)\s*%/g);
     const calculatedPercentages = [
       model.metadata.heldOutAccuracy * 100,
       model.metadata.majorityClassBaselineAccuracy * 100,

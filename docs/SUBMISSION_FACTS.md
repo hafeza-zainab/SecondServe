@@ -43,6 +43,12 @@ Facts below are verifiable in this repository.
 - Reset controls are available in the footer and on `/about`, ask for confirmation, and enforce a 30-second per-process cooldown.
 - On the hosted demo, sample data resets when the server restarts or redeploys; the first load can take about a minute.
 
+## Research context
+
+- A 2022 U.S. university foodservice survey included 57 respondents. Reported food-donation barriers included labor (44%), liability concerns (30%), infrastructure (26%), and lack of recipient partnerships (21%). The study notes measurement inconsistency and does not validate conditions in SecondServe's target setting.
+- A 2026 paper describes a related donor-to-NGO platform with listings, requests, and status tracking. Its high-level workflow is prior art; it is not evidence of SecondServe's novelty or effectiveness.
+- See [`docs/RESEARCH_CONTEXT.md`](RESEARCH_CONTEXT.md) for source descriptions and limitations.
+
 ## Synthetic predictor
 
 - Dataset: 2,400 generated rows, including a 480-row held-out set.

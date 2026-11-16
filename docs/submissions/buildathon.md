@@ -4,9 +4,11 @@
 
 Campus canteens and hostel messes may have surplus food with a short pickup window, while nearby community organizations need a way to see and claim it. SecondServe is a sample workflow for posting a listing, claiming it as an NGO, and confirming pickup as the donor.
 
+Research context: a survey of 57 U.S. university foodservice representatives reported labor, perceived liability, infrastructure, and recipient-partnership barriers to donation. This is background from a U.S. sample, not local validation. A 2026 paper describes a similar donor-NGO web workflow, so this submission does not claim the basic platform idea is novel. The prototype focuses on recording the claim-to-pickup handoff and uncollected outcomes. See [research notes](../RESEARCH_CONTEXT.md).
+
 ## Core demo
 
-Use the acting-as selector to switch to a sample donor and post a listing. Switch to a sample NGO and claim it, switch back to the listing’s donor, mark it picked up, then open the dashboard. The dashboard reports sample-data measures including kg picked up, kg claimed but not collected, kg with a final outcome, and rescue rate. The demo reset restores the seeded sample state.
+Click **Run 2-minute guided demo**. It posts a temporary sample listing, claims it as a sample NGO, confirms pickup as the donor, and moves through Listings, My activity, and Dashboard while captions explain the flow. At the end, the red X removes only the tour listing and claim. The dashboard reports sample-data measures including kg picked up, kg claimed but not collected, kg with a final outcome, and rescue rate.
 
 ## What was built and tested
 

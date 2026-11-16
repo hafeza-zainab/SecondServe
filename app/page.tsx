@@ -3,6 +3,7 @@ import { OPEN, PICKED_UP } from "../lib/constants";
 import { ResetDemoButton } from "../components/reset-demo-button";
 import { setActingOrganization } from "./actions/acting-as";
 import { ROLES } from "../lib/constants";
+import { GuidedDemoButton } from "../components/guided-demo";
 
 export const dynamic = "force-dynamic";
 
@@ -39,18 +40,19 @@ export default async function Home() {
           Help campus canteens and hostel messes share surplus meals with nearby community organizations before the food goes to waste.
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
+          <GuidedDemoButton />
           {sampleDonor && (
             <form action={setActingOrganization}>
               <input type="hidden" name="organizationId" value={sampleDonor.id} />
               <input type="hidden" name="returnTo" value="/donate" />
-              <button type="submit" className="button-primary">Play a donor <span aria-hidden="true">→</span></button>
+              <button type="submit" className="button-secondary">Use donor view <span aria-hidden="true">→</span></button>
             </form>
           )}
           {sampleNgo && (
             <form action={setActingOrganization}>
               <input type="hidden" name="organizationId" value={sampleNgo.id} />
               <input type="hidden" name="returnTo" value="/listings" />
-              <button type="submit" className="button-secondary">Play an NGO <span aria-hidden="true">→</span></button>
+              <button type="submit" className="button-secondary">Use NGO view <span aria-hidden="true">→</span></button>
             </form>
           )}
         </div>
@@ -85,18 +87,6 @@ export default async function Home() {
         </ol>
       </section>
 
-      <section className="rounded-lg border bg-slate-50 p-5">
-        <h2 className="mb-3 text-xl font-semibold">Try the demo</h2>
-        <ol className="list-decimal space-y-2 pl-6 text-slate-700">
-          <li>Switch to a donor.</li>
-          <li>Post a listing.</li>
-          <li>Switch to an NGO.</li>
-          <li>Claim the listing.</li>
-          <li>Switch back to the donor.</li>
-          <li>Mark the listing picked up.</li>
-          <li>Open the dashboard.</li>
-        </ol>
-      </section>
     </main>
   );
 }

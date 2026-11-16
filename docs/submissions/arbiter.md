@@ -14,6 +14,8 @@ The isolated database walkthrough test creates a sample listing, claims it as an
 
 Surplus food can go unused when donors and nearby organizations cannot coordinate before a pickup window closes. A future deployment should measure whether listings reach pickup, how many kilograms are picked up, how much claimed food is not collected, and the rescue rate (picked-up kg divided by kg with a final outcome). The current figures describe sample data only and do not claim measured community impact.
 
+Research context: a survey of 57 U.S. university foodservice representatives reported labor, perceived liability, infrastructure, and recipient-partnership barriers to donation. The U.S. sample is useful background, not local validation. A related 2026 web-platform paper already describes donor listings and NGO requests; SecondServe therefore presents claim enforcement, owner-confirmed pickup, and uncollected tracking as implementation focus, not a first-of-its-kind claim. The sources and their limitations are summarized in [the research notes](../RESEARCH_CONTEXT.md).
+
 ## What’s next and possible deployment
 
 Next steps are real authentication and organization onboarding, managed persistence, and evaluation of a future predictor against suitable real-world data. A campus deployment could give each participating canteen or hostel mess a donor account, onboard local NGOs, and operate the listing and pickup workflow on a maintained host with persistent storage. That would require privacy, food-safety, and operational procedures before use; no such deployment or pilot is claimed here.

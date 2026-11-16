@@ -8,9 +8,13 @@ SecondServe is a campus food-sharing demo for coordinating surplus food from can
 
 Surplus food from campus kitchens can be difficult to coordinate with nearby community organizations before its pickup window closes. Donors and NGOs need a clear way to share available food, coordinate a claim, and confirm pickup. The project setting is campus canteens and hostel messes.
 
+## Research context
+
+A survey of 57 U.S. university foodservice representatives reported labor, perceived liability, infrastructure, and recipient-partnership barriers to donation. Its sample is U.S.-based and does not establish local conditions or validate SecondServe. A related 2026 paper describes a similar donor-to-NGO listing and request workflow, so this project does not claim to be the first platform of its kind. See [the research notes](docs/RESEARCH_CONTEXT.md) and the [survey paper](<Peer-Reviewed Study on University Cafeteria Donation Barriers (PubMed Central  NIH).pdf>) and [related platform paper](<43. A Smart Web Platform for Connecting Food Donors and NGOs to Reduce Institutional Food Waste.pdf>).
+
 ## Routes
 
-- **Home (`/`)** — project introduction, live sample totals, and a static walkthrough of the donor-to-NGO-to-pickup flow.
+- **Home (`/`)** — project introduction, live sample totals, role shortcuts, and a self-running guided demo that moves through the live Listings, My activity, and Dashboard pages.
 - **Donate (`/donate`)** — post a listing as the selected donor, with food type, quantity, pickup window, and location; includes validation and a synthetic claim-likelihood preview.
 - **Listings (`/listings`)** — view open and expired sample listings and synthetic-model estimates; a selected NGO can claim an open listing.
 - **Dashboard (`/dashboard`)** — picked-up, awaiting-pickup, and claimed-but-not-collected kg; kg with a final outcome; rescue rate; estimated meal equivalents; claim rate; median claim time; seven-day pickup totals; participating organizations; and latest claims. The listing owner can confirm pickup here.
@@ -21,7 +25,9 @@ Surplus food from campus kitchens can be difficult to coordinate with nearby com
 
 ## Demo mode
 
-The acting-as selector lets you try the sample donor and NGO workflows without creating an account; it is a demo identity control, not authentication. Use the **Reset demo data** button in the footer or on `/about` to restore the sample dataset. The button asks for confirmation and has a 30-second per-process cooldown. On the hosted demo, data resets when the server restarts or redeploys, and the first load can take about a minute.
+The **Run 2-minute guided demo** button runs an eight-scene sample workflow: it posts a temporary canteen listing, switches to a sample NGO to claim it, switches back to the donor to confirm pickup, and shows the updated Dashboard. It takes at least 2 minutes; the captions explain listing details, claim checks, impact metrics, and the synthetic-data limits as the real pages change. The demo listing is named **Canteen lunch trays (sample)**. At the end, use the red **X** to remove only that tour listing and claim and restore the previous acting identity.
+
+The **Use donor view** and **Use NGO view** shortcuts and the acting-as selector let visitors try the sample workflows without creating an account. They are demo identity controls, not authentication. The separate **Reset demo data** button in the footer or on `/about` restores the entire sample dataset and removes user-added rows; it asks for confirmation and has a 30-second per-process cooldown. On the hosted demo, data resets when the server restarts or redeploys, and the first load can take about a minute.
 
 ## Screenshots
 
@@ -101,5 +107,7 @@ Codex generated code in small reviewed steps, and Claude was used for review and
 - Evaluate any future predictor against suitable real-world data before using it for decisions.
 
 ## Demo video
+
+The recording run sheet is in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md). It follows the guided demo and fits within a 2:30 recording when the host is responsive.
 
 [TODO: demo video link]
