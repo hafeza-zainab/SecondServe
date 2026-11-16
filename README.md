@@ -10,7 +10,7 @@ Surplus food from campus kitchens can be difficult to coordinate with nearby com
 
 ## Research context
 
-A survey of 57 U.S. university foodservice representatives reported labor, perceived liability, infrastructure, and recipient-partnership barriers to donation. Its sample is U.S.-based and does not establish local conditions or validate SecondServe. A related 2026 paper describes a similar donor-to-NGO listing and request workflow, so this project does not claim to be the first platform of its kind. See [the research notes](docs/RESEARCH_CONTEXT.md) and the [survey paper](<Peer-Reviewed Study on University Cafeteria Donation Barriers (PubMed Central  NIH).pdf>) and [related platform paper](<43. A Smart Web Platform for Connecting Food Donors and NGOs to Reduce Institutional Food Waste.pdf>).
+A survey of 57 U.S. university foodservice representatives reported labor (44%), liability concerns (30%), infrastructure (26%), and lack of recipient partnerships (21%) as food-donation barriers. Its U.S. sample is context, not evidence about local conditions or validation of SecondServe. A related 2026 paper describes a similar donor-to-NGO listing and request workflow, so this project does not claim to be the first platform of its kind. See [the research notes](docs/RESEARCH_CONTEXT.md) for full citations and limitations, or read the [survey paper](<Peer-Reviewed Study on University Cafeteria Donation Barriers (PubMed Central  NIH).pdf>) and [related platform paper](<43. A Smart Web Platform for Connecting Food Donors and NGOs to Reduce Institutional Food Waste.pdf>). The supplied ReFED DOCX was empty and was not used.
 
 ## Routes
 
@@ -25,7 +25,7 @@ A survey of 57 U.S. university foodservice representatives reported labor, perce
 
 ## Demo mode
 
-The **Run 2-minute guided demo** button runs an eight-scene sample workflow: it posts a temporary canteen listing, switches to a sample NGO to claim it, switches back to the donor to confirm pickup, and shows the updated Dashboard. It takes at least 2 minutes; the captions explain listing details, claim checks, impact metrics, and the synthetic-data limits as the real pages change. The demo listing is named **Canteen lunch trays (sample)**. At the end, use the red **X** to remove only that tour listing and claim and restore the previous acting identity.
+The **Run 2-minute guided demo** button runs an eight-scene sample workflow: it posts a temporary canteen listing, switches to a sample NGO to claim it, switches back to the donor to confirm pickup, and shows the updated Dashboard. It takes at least 2 minutes; the captions explain listing details, claim checks, impact metrics, and the synthetic-data limits as the real pages change. The demo listing is named **Canteen lunch trays (sample)**. The actions use the selected demo identity and the same role/ownership checks as the normal workflow. At the end, the red **X** removes only that tour listing and its claim and restores the prior acting identity. Reset removes tour data; starting another tour also removes an abandoned tour, and a per-tour token prevents stale tour controls from acting on its replacement.
 
 The **Use donor view** and **Use NGO view** shortcuts and the acting-as selector let visitors try the sample workflows without creating an account. They are demo identity controls, not authentication. The separate **Reset demo data** button in the footer or on `/about` restores the entire sample dataset and removes user-added rows; it asks for confirmation and has a 30-second per-process cooldown. On the hosted demo, data resets when the server restarts or redeploys, and the first load can take about a minute.
 
@@ -78,7 +78,7 @@ The sandbox used for this project cannot run `npx prisma db push`; there, initia
 - `npm run reseed` — clear and recreate the local sample data; requires a `file:` database URL.
 - `npm run db:init` — initialize the local SQLite schema from `prisma/schema.sql` (used where the Prisma schema engine cannot run).
 - `npm test` — run 18 pure Node tests; run with `TZ=UTC` and `TZ=Asia/Kolkata` to check both host time zones.
-- `npm run test:db` — create a separate `test.db` with `db:init`, then run 24 database service tests; a guard refuses a configured database filename without `test`.
+- `npm run test:db` — create a separate `test.db` with `db:init`, then run 29 database service tests; a guard refuses a configured database filename without `test`.
 - `npm run check:docs` — seed a disposable `test-docs.db` and check documented sample, metric, test, and model numbers against the repository.
 - `npx tsc --noEmit` — TypeScript check.
 - `npm run build` — production build.

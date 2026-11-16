@@ -1,48 +1,41 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { prisma } from "../../lib/db";
-import { FOOD_TYPES, ROLES } from "../../lib/constants";
+import { ROLES } from "../../lib/constants";
 import { ACTING_ORGANIZATION_COOKIE } from "../../lib/acting-as";
+import { claimListing, markPickedUp } from "../../lib/services/listings";
 import {
-  claimListing,
-  createListing,
-  markPickedUp
-} from "../../lib/services/listings";
+  createGuidedDemoListing,
+  GUIDED_DEMO_LOCATION,
+  GUIDED_DEMO_TITLE,
+  isCurrentGuidedDemoToken,
+  removeGuidedDemoListing,
+  startGuidedDemoListing
+} from "../../lib/services/guided-demo";
 
 const TOUR_LISTING_COOKIE = "secondserve-guided-listing";
+const TOUR_TOKEN_COOKIE = "secondserve-guided-token";
 const TOUR_PREVIOUS_ORGANIZATION_COOKIE = "secondserve-guided-previous-org";
-const TOUR_LISTING_TITLE = "Canteen lunch trays (sample)";
-const TOUR_PICKUP_LOCATION = "Canteen loading bay (sample)";
 
-function toIstDateTimeLocal(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
-}
-
-async function findTourListing() {
+async function findTourListing(runToken: string) {
   const cookieStore = await cookies();
+  if (!isCurrentGuidedDemoToken(cookieStore.get(TOUR_TOKEN_COOKIE)?.value, runToken)) {
+    throw new Error("This guided demo is no longer active.");
+  }
   const listingId = cookieStore.get(TOUR_LISTING_COOKIE)?.value;
   if (!listingId) throw new Error("Guided demo listing was not found.");
   const listing = await prisma.listing.findUnique({
     where: { id: listingId },
     include: { donor: { select: { name: true, role: true } } }
   });
-  if (!listing || listing.donor.role !== ROLES.DONOR || !listing.donor.name.endsWith("(sample)")) {
-    throw new Error("Guided demo listing was not found.");
-  }
-
-  if (listing.title !== TOUR_LISTING_TITLE || listing.locationText !== TOUR_PICKUP_LOCATION) {
+  if (
+    !listing || listing.title !== GUIDED_DEMO_TITLE ||
+    listing.locationText !== GUIDED_DEMO_LOCATION ||
+    listing.donor.role !== ROLES.DONOR || !listing.donor.name.endsWith("(sample)")
+  ) {
     throw new Error("Guided demo listing was not found.");
   }
   return listing;
@@ -67,10 +60,15 @@ function setIdentityCookie(cookieStore: Awaited<ReturnType<typeof cookies>>, org
 
 export async function startGuidedDemoAction() {
   const cookieStore = await cookies();
-  if (cookieStore.get(TOUR_LISTING_COOKIE)?.value) {
-    throw new Error("A guided demo is already in progress in this browser.");
+  const abandonedListingId = cookieStore.get(TOUR_LISTING_COOKIE)?.value;
+  const previousOrganizationId = abandonedListingId
+    ? cookieStore.get(TOUR_PREVIOUS_ORGANIZATION_COOKIE)?.value ?? cookieStore.get(ACTING_ORGANIZATION_COOKIE)?.value ?? null
+    : cookieStore.get(ACTING_ORGANIZATION_COOKIE)?.value ?? null;
+  if (abandonedListingId) {
+    cookieStore.delete(TOUR_LISTING_COOKIE);
+    cookieStore.delete(TOUR_TOKEN_COOKIE);
+    cookieStore.delete(TOUR_PREVIOUS_ORGANIZATION_COOKIE);
   }
-  const previousOrganizationId = cookieStore.get(ACTING_ORGANIZATION_COOKIE)?.value ?? null;
   const [donor, ngo] = await Promise.all([
     prisma.organization.findFirst({
       where: { role: ROLES.DONOR, name: { endsWith: "(sample)" } },
@@ -83,19 +81,17 @@ export async function startGuidedDemoAction() {
   ]);
   if (!donor || !ngo) throw new Error("Sample donor and NGO organizations are required for the guided demo.");
 
-  const now = new Date();
-  const pickupStart = new Date(now.getTime() + 5 * 60_000);
-  const pickupEnd = new Date(now.getTime() + 60 * 60_000);
-  const listing = await createListing({
-    title: TOUR_LISTING_TITLE,
-    foodType: FOOD_TYPES[1],
-    quantityKg: "12.5",
-    pickupStart: toIstDateTimeLocal(pickupStart),
-    pickupEnd: toIstDateTimeLocal(pickupEnd),
-    locationText: TOUR_PICKUP_LOCATION
-  }, donor.id);
+  const listing = await startGuidedDemoListing(donor.id, abandonedListingId);
+  const runToken = randomUUID();
 
   cookieStore.set(TOUR_LISTING_COOKIE, listing.id, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 3
+  });
+  cookieStore.set(TOUR_TOKEN_COOKIE, runToken, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -115,41 +111,54 @@ export async function startGuidedDemoAction() {
   }
   setIdentityCookie(cookieStore, donor.id);
   refreshDemoRoutes();
-  return { title: listing.title, quantityKg: listing.quantityKg, donorName: donor.name, ngoName: ngo.name };
+  return { title: listing.title, quantityKg: listing.quantityKg, donorName: donor.name, ngoName: ngo.name, runToken };
 }
 
-export async function claimGuidedDemoAction() {
-  const listing = await findTourListing();
+export async function switchGuidedDemoToNgoAction(runToken: string) {
+  await findTourListing(runToken);
   const ngo = await prisma.organization.findFirst({
     where: { role: ROLES.NGO, name: { endsWith: "(sample)" } },
     orderBy: { createdAt: "asc" }
   });
   if (!ngo) throw new Error("Sample NGO organization is unavailable.");
 
-  const result = await claimListing(listing.id, ngo.id);
-  if (result !== "Claimed") throw new Error("The guided demo listing could not be claimed.");
   setIdentityCookie(await cookies(), ngo.id);
   refreshDemoRoutes();
   return { ngoName: ngo.name };
 }
 
-export async function pickUpGuidedDemoAction() {
-  const listing = await findTourListing();
-  const result = await markPickedUp(listing.id, listing.donorId);
-  if (result !== "Picked up") throw new Error("The guided demo pickup could not be confirmed.");
+export async function claimGuidedDemoAction(runToken: string) {
+  const listing = await findTourListing(runToken);
+  const cookieStore = await cookies();
+  const actingOrganizationId = cookieStore.get(ACTING_ORGANIZATION_COOKIE)?.value ?? null;
+  const result = await claimListing(listing.id, actingOrganizationId);
+  if (result !== "Claimed") throw new Error("The guided demo listing could not be claimed.");
+  refreshDemoRoutes();
+  return { listingId: listing.id };
+}
+
+export async function switchGuidedDemoToDonorAction(runToken: string) {
+  const listing = await findTourListing(runToken);
   setIdentityCookie(await cookies(), listing.donorId);
+  refreshDemoRoutes();
+}
+
+export async function pickUpGuidedDemoAction(runToken: string) {
+  const listing = await findTourListing(runToken);
+  const cookieStore = await cookies();
+  const actingOrganizationId = cookieStore.get(ACTING_ORGANIZATION_COOKIE)?.value ?? null;
+  const result = await markPickedUp(listing.id, actingOrganizationId);
+  if (result !== "Picked up") throw new Error("The guided demo pickup could not be confirmed.");
   refreshDemoRoutes();
   return { quantityKg: listing.quantityKg };
 }
 
-export async function cleanUpGuidedDemoAction() {
-  const listing = await findTourListing();
+export async function cleanUpGuidedDemoAction(runToken: string) {
+  await findTourListing(runToken);
   const cookieStore = await cookies();
   const previousOrganizationId = cookieStore.get(TOUR_PREVIOUS_ORGANIZATION_COOKIE)?.value ?? null;
-  await prisma.$transaction(async (tx) => {
-    await tx.claim.deleteMany({ where: { listingId: listing.id } });
-    await tx.listing.delete({ where: { id: listing.id } });
-  });
+  const listingId = cookieStore.get(TOUR_LISTING_COOKIE)?.value;
+  if (listingId) await removeGuidedDemoListing(listingId);
   if (previousOrganizationId) {
     const previousOrganization = await prisma.organization.findUnique({
       where: { id: previousOrganizationId },
@@ -164,6 +173,7 @@ export async function cleanUpGuidedDemoAction() {
     cookieStore.delete(ACTING_ORGANIZATION_COOKIE);
   }
   cookieStore.delete(TOUR_LISTING_COOKIE);
+  cookieStore.delete(TOUR_TOKEN_COOKIE);
   cookieStore.delete(TOUR_PREVIOUS_ORGANIZATION_COOKIE);
   refreshDemoRoutes();
 }

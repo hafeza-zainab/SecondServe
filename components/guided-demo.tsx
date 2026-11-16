@@ -6,7 +6,9 @@ import {
   claimGuidedDemoAction,
   cleanUpGuidedDemoAction,
   pickUpGuidedDemoAction,
-  startGuidedDemoAction
+  startGuidedDemoAction,
+  switchGuidedDemoToDonorAction,
+  switchGuidedDemoToNgoAction
 } from "../app/actions/guided-demo";
 import { CLAIMED, OPEN, PICKED_UP } from "../lib/constants";
 
@@ -69,6 +71,7 @@ export function GuidedDemo() {
   const [busy, setBusy] = useState(false);
   const [listingStatus, setListingStatus] = useState<ListingStatus>(OPEN);
   const activeListing = useRef<DemoListing | null>(null);
+  const activeRunToken = useRef<string | null>(null);
 
   async function runDemo() {
     if (busy) return;
@@ -78,10 +81,12 @@ export function GuidedDemo() {
     setListing(null);
     activeListing.current = null;
     setListingStatus(OPEN);
+    activeRunToken.current = null;
 
     try {
       const created = await startGuidedDemoAction();
       activeListing.current = created;
+      activeRunToken.current = created.runToken;
       setListing(created);
       router.push("/listings");
       await wait(SCENE_DURATION_MS);
@@ -90,7 +95,8 @@ export function GuidedDemo() {
       await wait(SCENE_DURATION_MS);
 
       setPhase("claiming");
-      await claimGuidedDemoAction();
+      await switchGuidedDemoToNgoAction(created.runToken);
+      await claimGuidedDemoAction(created.runToken);
       setListingStatus(CLAIMED);
       router.push("/my");
       await wait(SCENE_DURATION_MS);
@@ -99,7 +105,8 @@ export function GuidedDemo() {
       await wait(SCENE_DURATION_MS);
 
       setPhase("pickup");
-      await pickUpGuidedDemoAction();
+      await switchGuidedDemoToDonorAction(created.runToken);
+      await pickUpGuidedDemoAction(created.runToken);
       setListingStatus(PICKED_UP);
       router.refresh();
       await wait(SCENE_DURATION_MS);
@@ -119,8 +126,9 @@ export function GuidedDemo() {
       setError("The demo stopped before completing. It will try to remove its temporary listing.");
       if (activeListing.current) {
         try {
-          await cleanUpGuidedDemoAction();
+          if (activeRunToken.current) await cleanUpGuidedDemoAction(activeRunToken.current);
           activeListing.current = null;
+          activeRunToken.current = null;
           router.push("/");
         } catch {
           setError("Automatic cleanup failed. The demo listing may still be present; Reset demo data also removes all user-added rows.");
@@ -133,11 +141,13 @@ export function GuidedDemo() {
 
   async function finishDemo() {
     const current = activeListing.current;
-    if (!current || busy) return;
+    const runToken = activeRunToken.current;
+    if (!current || !runToken || busy) return;
     setBusy(true);
     try {
-      await cleanUpGuidedDemoAction();
+      await cleanUpGuidedDemoAction(runToken);
       activeListing.current = null;
+      activeRunToken.current = null;
       setPhase("idle");
       router.push("/");
     } catch {

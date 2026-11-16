@@ -34,12 +34,14 @@ Facts below are verifiable in this repository.
 ## Verification counts
 
 - Pure Node test suite: 18 tests (`npm test`).
-- Isolated Prisma service test suite: 24 tests (`npm run test:db`); it initializes `test.db` through `npm run db:init`.
+- Isolated Prisma service test suite: 29 tests (`npm run test:db`); it initializes `test.db` through `npm run db:init`.
 - The pure suite was run with both `TZ=UTC` and `TZ=Asia/Kolkata`.
 
 ## Demo mode
 
 - The acting-as selector uses sample organizations and is not authentication.
+- The guided demo creates a temporary “Canteen lunch trays (sample)” listing, uses the selected sample NGO to claim it and the owning sample donor to confirm pickup, then cleans up that listing and its claim when closed.
+- Reset removes abandoned tour rows; starting another tour cleans up the previous tour for that browser. A per-tour token prevents stale controls from mutating a replacement tour.
 - Reset controls are available in the footer and on `/about`, ask for confirmation, and enforce a 30-second per-process cooldown.
 - On the hosted demo, sample data resets when the server restarts or redeploys; the first load can take about a minute.
 
@@ -48,6 +50,7 @@ Facts below are verifiable in this repository.
 - A 2022 U.S. university foodservice survey included 57 respondents. Reported food-donation barriers included labor (44%), liability concerns (30%), infrastructure (26%), and lack of recipient partnerships (21%). The study notes measurement inconsistency and does not validate conditions in SecondServe's target setting.
 - A 2026 paper describes a related donor-to-NGO platform with listings, requests, and status tracking. Its high-level workflow is prior art; it is not evidence of SecondServe's novelty or effectiveness.
 - See [`docs/RESEARCH_CONTEXT.md`](RESEARCH_CONTEXT.md) for source descriptions and limitations.
+- The supplied ReFED DOCX was 0 bytes and was not used.
 
 ## Synthetic predictor
 
