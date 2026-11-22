@@ -1,8 +1,11 @@
 # SecondServe
 
-[Live demo](https://secondserve-i4r1.onrender.com)
+SecondServe coordinates sample surplus food listings between campus donors and nearby community organizations.
 
-SecondServe is a campus food-sharing demo for coordinating surplus food from canteens and hostel messes with nearby community organizations.
+**Setting:** Campus canteens and hostel messes.  
+**Live demo:** [SecondServe](https://secondserve-i4r1.onrender.com)  
+**Demo video:** [TODO: demo video link]  
+**What to try in 60 seconds:** Switch to a donor, post a listing, switch to an NGO and claim it, then return as the donor to confirm pickup and view the Dashboard.
 
 ## The problem
 
@@ -111,4 +114,3 @@ Codex generated code in small reviewed steps, and Claude was used for review and
 
 The recording run sheet is in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md). It follows the guided demo and fits within a 2:30 recording when the host is responsive.
 
-[TODO: demo video link]
