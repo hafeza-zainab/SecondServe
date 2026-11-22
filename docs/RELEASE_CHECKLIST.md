@@ -8,27 +8,16 @@ This checklist is for the repository owner. No push, merge, Render change, rollb
 - [ ] Push the branch: `git push -u origin codex/release`.
 - [ ] Confirm the pushed branch is public/visible as intended and review its commits before merging.
 
-## 2. Run the release checks locally
+## 2. Run the pre-merge verification
 
-In Windows PowerShell, use a disposable SQLite file whose name contains `test`:
+Before every merge, run the repository's complete verification command. In PowerShell or another terminal:
 
 ```powershell
-$env:DATABASE_URL = "file:./test-release.db"
 npm ci
-npm run db:init
-npm run seed
-npx tsc --noEmit
-$env:TZ = "UTC"
-npm test
-$env:TZ = "Asia/Kolkata"
-npm test
-npm run test:db
-npm run check:docs
-npm run build
-npm run smoke
+npm run verify
 ```
 
-The smoke command starts and stops its own production server. Do not test against `dev.db`. The current recorded suite sizes are 18 pure tests and 24 isolated database tests.
+`npm run verify` checks TypeScript, the pure test suite in both timezones, isolated DB tests, documentation numbers, and the production build. It stops at the first failure and reports its name. The DB suites initialize their own disposable databases whose names contain `test`; never run DB tests against `dev.db`. The current recorded suite sizes are 18 pure tests and 29 isolated database tests. Run `npm run smoke` separately when local networking is available; it starts and stops its own production server.
 
 ## 3. Complete manual browser checks
 

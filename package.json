@@ -14,6 +14,7 @@
     "test": "tsx --test tests/time.test.ts tests/metrics.test.ts tests/predict.test.ts tests/identity-return-to.test.ts tests/donate-form.test.ts tests/contrast.test.ts",
     "test:db": "tsx scripts/test-db.ts",
     "check:docs": "tsx scripts/check-docs.ts",
+    "verify": "node scripts/verify.mjs",
     "smoke": "tsx scripts/smoke.ts",
     "reseed": "tsx scripts/reseed.ts",
     "db:init": "tsx scripts/apply-schema.ts"
