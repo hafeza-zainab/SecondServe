@@ -102,8 +102,12 @@ async function verifyDocuments() {
       "surveyed 57 U.S. university foodservice representatives, one respondent from each of 57 universities",
       "data collected September 2019–February 2020",
       "Musicus, Aviva A.; Amsler Challamel, Ghislaine C.; McKenzie, Robert; Rimm, Eric B.; and Blondin, Stacy A. (2022)",
+      "Food Waste Management Practices and Barriers to Progress in U.S. University Foodservice",
+      "International Journal of Environmental Research and Public Health",
       "10.3390/ijerph19116512",
       "Kukreja, Paras, and Pawan Kumar (2026)",
+      "FoodConnect: A Smart Web Platform for Connecting Food Donors and NGOs to Reduce Institutional Food Waste",
+      "Innovation and Integrative Research Center Journal",
       "volume 4, issue 5, May 2026, pages 525–533",
       "www.iircj.org",
       "The supplied file named as a ReFED DOCX contains readable plain text but is not a valid DOCX package. It was not used or cited as a source."
@@ -111,13 +115,44 @@ async function verifyDocuments() {
     for (const expected of researchFacts) {
       requireText(research, expected, "research source facts/citation");
     }
-    const reportedBarriers = research.match(/They reported the following barriers to food donation: ([^.]+)\./)?.[1];
-    assert.ok(reportedBarriers, "research barrier summary is missing");
-    assert.deepEqual(
-      numericMatches(reportedBarriers, /(\d+(?:\.\d+)?)%/g),
-      [44, 30, 26, 21],
-      "research barrier percentages no longer match the reviewed PDF"
-    );
+    const readmeResearch = readme.match(/## Research context\r?\n([\s\S]*?)(?=\r?\n## )/)?.[1];
+    assert.ok(readmeResearch, "README research context section is missing");
+    const readmeCitationFacts = [
+      "Musicus et al. (2022)",
+      "Food Waste Management Practices and Barriers to Progress in U.S. University Foodservice",
+      "International Journal of Environmental Research and Public Health",
+      "10.3390/ijerph19116512",
+      "Kukreja and Kumar (2026)",
+      "FoodConnect: A Smart Web Platform for Connecting Food Donors and NGOs to Reduce Institutional Food Waste",
+      "Innovation and Integrative Research Center Journal",
+      "4(5), 525–533",
+      "www.iircj.org",
+      "docs/RESEARCH_CONTEXT.md"
+    ];
+    for (const expected of readmeCitationFacts) {
+      requireText(readmeResearch, expected, "README research citation");
+    }
+    assert.ok(!readmeResearch.includes(".pdf") && !research.includes(".pdf"), "research documentation must not depend on local PDFs");
+    function checkResearchFigures(document: string, label: string) {
+      assert.ok(document.includes("57 U.S. university foodservice representatives"), `${label} is missing the survey sample size`);
+      const reportedBarriers = document.match(/(?:food-donation barriers|barriers to food donation): ([^.]+)\./)?.[1];
+      assert.ok(reportedBarriers, `${label} is missing its barrier figure summary`);
+      assert.deepEqual(
+        numericMatches(reportedBarriers, /(\d+(?:\.\d+)?)%/g),
+        [44, 30, 26, 21],
+        `${label} barrier percentages differ from the cited survey values`
+      );
+    }
+    checkResearchFigures(readmeResearch, "README research section");
+    checkResearchFigures(research, "research notes");
+    const ignoreRules = readFileSync(resolve(root, ".gitignore"), "utf8");
+    for (const filename of [
+      "Peer-Reviewed Study on University Cafeteria Donation Barriers (PubMed Central  NIH).pdf",
+      "43. A Smart Web Platform for Connecting Food Donors and NGOs to Reduce Institutional Food Waste.pdf",
+      "Industry Analysis on Fragmented Food Rescue Coordination (ReFED).docx"
+    ]) {
+      requireText(ignoreRules, `/${filename}`, ".gitignore research attachment rule");
+    }
     for (const [file, label] of [
       ["docs/submissions/arbiter.md", "Arbiter submission"],
       ["docs/submissions/buildathon.md", "Buildathon submission"],
@@ -192,7 +227,7 @@ async function verifyDocuments() {
     console.log(`Docs numbers verified against ${organizations} sample organizations, ${listings.length} listings, ${claims.length} claims.`);
     console.log(`Seed metrics: ${metrics.pickedUpKg} kg picked up; ${metrics.kgWithFinalOutcome} kg with a final outcome; ${metrics.claimedKg} kg claimed awaiting pickup; ${metrics.uncollectedKg} kg uncollected; rescue rate ${metrics.rescueRate === null ? "unavailable" : formatPercent(metrics.rescueRate)}; claim rate ${metrics.claimRate === null ? "unavailable" : formatPercent(metrics.claimRate)}.`);
     console.log(`Test counts: ${pureTestCount} pure and ${databaseTestCount} database; model: ${datasetRows} rows, ${heldOutRows} held out, ${formatPercent(model.metadata.heldOutAccuracy)} accuracy vs ${formatPercent(model.metadata.majorityClassBaselineAccuracy)} baseline.`);
-    console.log("Research checks: sample size, barrier percentages, citations, and unused non-DOCX ReFED file note are present.");
+    console.log("Research checks: both documents contain checked survey figures and citations; no local PDF is required; attachment ignore rules are present.");
   } finally {
     await prisma.$disconnect();
   }
