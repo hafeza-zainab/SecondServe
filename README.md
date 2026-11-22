@@ -78,7 +78,7 @@ The sandbox used for this project cannot run `npx prisma db push`; there, initia
 - `npm run reseed` — clear and recreate the local sample data; requires a `file:` database URL.
 - `npm run db:init` — initialize the local SQLite schema from `prisma/schema.sql` (used where the Prisma schema engine cannot run).
 - `npm test` — run 18 pure Node tests; run with `TZ=UTC` and `TZ=Asia/Kolkata` to check both host time zones.
-- `npm run test:db` — create a separate `test.db` with `db:init`, then run 29 database service tests; a guard refuses a configured database filename without `test`.
+- `npm run test:db` — create a separate `test.db` with `db:init`, then run 32 database service tests; a guard refuses a configured database filename without `test`.
 - `npm run check:docs` — seed a disposable `test-docs.db` and check documented sample, metric, test, and model numbers against the repository.
 - `npm run verify` — run all pre-merge gates in order: TypeScript, pure tests under UTC and Asia/Kolkata, isolated DB tests, docs checks, and the production build. It stops at and names the first failing step; run it before every merge.
 - `npx tsc --noEmit` — TypeScript check.

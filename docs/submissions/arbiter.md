@@ -8,7 +8,7 @@ SecondServe demonstrates a way for campus canteens and hostel messes to post sam
 
 The web app uses Next.js App Router, React, TypeScript, and Tailwind CSS. Prisma 7 and SQLite store organizations, listings, and claims. A TypeScript logistic-regression model estimates claim likelihood from generated synthetic data; it is not evidence of real-world accuracy. The demo uses sample organizations and has no real authentication.
 
-The isolated database walkthrough tests create a sample listing, claim it as an NGO, reject pickup by another donor, confirm pickup by the owner, check that dashboard kilograms change by the listing quantity, verify reset restores the seed, and check guided-tour cleanup. Current test counts are 18 pure tests and 29 database tests.
+The isolated database walkthrough tests create a sample listing, claim it as an NGO, reject pickup by another donor, confirm pickup by the owner, check that dashboard kilograms change by the listing quantity, verify reset restores the seed, and check guided-tour cleanup. Current test counts are 18 pure tests and 32 database tests.
 
 ## Theme: food waste and measuring success
 

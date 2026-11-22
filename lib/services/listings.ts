@@ -8,10 +8,63 @@ import {
 } from "../input-limits";
 
 export class ListingServiceError extends Error {
-  constructor(readonly code: string) {
-    super(code);
+  constructor(readonly code: string, message = code) {
+    super(message);
     this.name = "ListingServiceError";
   }
+}
+
+const USER_LISTING_LIMIT = 150;
+const IDENTITY_LISTING_LIMIT = 10;
+const IDENTITY_WINDOW_MS = 10 * 60 * 1000;
+
+// The schema has no source column. Exclude the seed's exact title, quantity,
+// and location combinations; keep these signatures in sync with prisma/seed.ts.
+const SEEDED_LISTING_SIGNATURES = new Set([
+  ["Rice and lentil curry (sample)", 18.5, "Greenfield Canteen, Main Street"],
+  ["Vegetable biryani (sample)", 12, "Sunrise Hostel Mess, North Campus"],
+  ["Assorted bakery bread (sample)", 8, "Festive Table Kitchen, Riverside Road"],
+  ["Vegetarian lunch trays (sample)", 24, "Festive Table Kitchen, Riverside Road"],
+  ["Tomato pasta (sample)", 15.5, "Greenfield Canteen, Main Street"],
+  ["Seasonal vegetables and rice (sample)", 30, "Sunrise Hostel Mess, North Campus"],
+  ["Lentil rice bowls (sample)", 8, "Downtown sample pickup point"],
+  ["Vegetable curry trays (sample)", 12, "North Campus sample pickup point"],
+  ["Fresh bread baskets (sample)", 6, "Riverside sample pickup point"],
+  ["Paneer rice meals (sample)", 14, "Downtown sample pickup point"],
+  ["Seasonal vegetable packs (sample)", 9, "North Campus sample pickup point"],
+  ["Pasta lunch portions (sample)", 11, "Riverside sample pickup point"],
+  ["Banana bread loaves (sample)", 7, "Downtown sample pickup point"],
+  ["Chickpea meal portions (sample)", 13, "North Campus sample pickup point"],
+  ["Vegetable pulao portions (sample)", 18, "Downtown sample pickup point"],
+  ["Assorted breakfast bread (sample)", 20, "North Campus sample pickup point"],
+  ["Uncollected vegetable curry trays (sample)", 16.5, "Greenfield Canteen sample pickup point"],
+  ["Fresh fruit boxes (sample)", 22, "Festive Table Kitchen, Riverside Road"],
+  ["Surplus apple crates (sample)", 10, "Riverside sample pickup point"]
+].map(([title, quantityKg, locationText]) => `${title}|${quantityKg}|${locationText}`));
+const identityCreationTimes = new Map<string, number[]>();
+
+export function clearListingCreationLimits() {
+  identityCreationTimes.clear();
+}
+
+function reserveIdentityListing(identityId: string, now: number) {
+  const recent = (identityCreationTimes.get(identityId) ?? [])
+    .filter((timestamp) => now - timestamp < IDENTITY_WINDOW_MS);
+  if (recent.length >= IDENTITY_LISTING_LIMIT) {
+    throw new ListingServiceError(
+      "identityListingLimit",
+      "You have reached 10 new listings in 10 minutes. Please wait before posting another."
+    );
+  }
+  recent.push(now);
+  identityCreationTimes.set(identityId, recent);
+  return () => {
+    const current = identityCreationTimes.get(identityId) ?? [];
+    const index = current.lastIndexOf(now);
+    if (index !== -1) current.splice(index, 1);
+    if (current.length) identityCreationTimes.set(identityId, current);
+    else identityCreationTimes.delete(identityId);
+  };
 }
 
 export type CreateListingInput = {
@@ -95,18 +148,40 @@ export async function createListing(
     throw new ListingServiceError("donor");
   }
 
-  return prisma.listing.create({
-    data: {
-      donorId: actingOrganizationId,
-      title,
-      foodType,
-      quantityKg,
-      pickupStart,
-      pickupEnd,
-      locationText,
-      status: OPEN
-    }
-  });
+  const rollbackReservation = reserveIdentityListing(actingOrganizationId, Date.now());
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const listings = await tx.listing.findMany({
+        select: { title: true, quantityKg: true, locationText: true }
+      });
+      const userListingCount = listings.filter(
+        (listing) => !SEEDED_LISTING_SIGNATURES.has(
+          `${listing.title}|${listing.quantityKg}|${listing.locationText}`
+        )
+      ).length;
+      if (userListingCount >= USER_LISTING_LIMIT) {
+        throw new ListingServiceError(
+          "userListingLimit",
+          "The demo has reached 150 user-created listings. Press Reset demo data to start again."
+        );
+      }
+      return tx.listing.create({
+        data: {
+          donorId: actingOrganizationId,
+          title,
+          foodType,
+          quantityKg,
+          pickupStart,
+          pickupEnd,
+          locationText,
+          status: OPEN
+        }
+      });
+    });
+  } catch (error) {
+    rollbackReservation();
+    throw error;
+  }
 }
 
 export async function claimListing(

@@ -15,6 +15,7 @@ import {
 } from "../lib/services/guided-demo";
 import {
   claimListing,
+  clearListingCreationLimits,
   createListing as createListingService,
   expireOverdueListings,
   ListingServiceError,
@@ -89,6 +90,7 @@ async function rejectsWithCode(promise: Promise<unknown>, code: string) {
 }
 
 beforeEach(clearDatabase);
+beforeEach(clearListingCreationLimits);
 after(async () => {
   await clearDatabase();
   await prisma.$disconnect();
@@ -684,4 +686,65 @@ test("another donor cannot confirm a guided tour pickup", async () => {
 test("a stale guided-tour token cannot act on the replacement tour", () => {
   assert.equal(isCurrentGuidedDemoToken("new-tour-token", "old-tour-token"), false);
   assert.equal(isCurrentGuidedDemoToken("new-tour-token", "new-tour-token"), true);
+});
+
+test("user-created listing cap excludes the seeded rows and explains how to reset", async () => {
+  await seedDemoData();
+  const donor = await prisma.organization.findFirstOrThrow({ where: { role: ROLES.DONOR } });
+  const now = Date.now();
+  await prisma.listing.createMany({
+    data: Array.from({ length: 150 }, (_, index) => ({
+      donorId: donor.id,
+      title: `User-created cap listing ${index}`,
+      foodType: "Produce",
+      quantityKg: 10,
+      pickupStart: new Date(now + 30 * 60 * 1000),
+      pickupEnd: new Date(now + 60 * 60 * 1000),
+      locationText: "Cap test location",
+      status: OPEN
+    }))
+  });
+
+  await assert.rejects(
+    createListingService(createInput(), donor.id),
+    (error: unknown) => {
+      assert.ok(error instanceof ListingServiceError);
+      assert.equal(error.code, "userListingLimit");
+      assert.match(error.message, /Press Reset demo data/);
+      return true;
+    }
+  );
+  assert.equal(await prisma.listing.count(), 169);
+});
+
+test("an identity can create at most 10 listings in 10 minutes", async () => {
+  const donor = await createOrganization(ROLES.DONOR);
+  for (let index = 0; index < 10; index += 1) {
+    await createListingService(createInput({ title: `Rate cap listing ${index}` }), donor.id);
+  }
+
+  await assert.rejects(
+    createListingService(createInput({ title: "Rate cap listing 11" }), donor.id),
+    (error: unknown) => {
+      assert.ok(error instanceof ListingServiceError);
+      assert.equal(error.code, "identityListingLimit");
+      assert.match(error.message, /10 new listings in 10 minutes/);
+      return true;
+    }
+  );
+  assert.equal(await prisma.listing.count(), 10);
+});
+
+test("resetDemoData clears the per-identity listing limit", async () => {
+  const donor = await createOrganization(ROLES.DONOR);
+  for (let index = 0; index < 10; index += 1) {
+    await createListingService(createInput({ title: `Before reset ${index}` }), donor.id);
+  }
+
+  await resetDemoData();
+  await prisma.organization.create({
+    data: { id: donor.id, name: "Restored identity (sample)", role: ROLES.DONOR, area: "Test area" }
+  });
+  const created = await createListingService(createInput({ title: "After reset" }), donor.id);
+  assert.equal(created.title, "After reset");
 });

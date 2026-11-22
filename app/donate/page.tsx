@@ -72,6 +72,8 @@ const errorMessages: Record<string, string> = {
   order: "Pickup end must be after pickup start.",
   future: "Pickup end must be in the future.",
   donor: "Select a donor organization in the acting-as control.",
+  userListingLimit: "The demo has reached 150 user-created listings. Press Reset demo data to start again.",
+  identityListingLimit: "You have reached 10 new listings in 10 minutes. Please wait before posting another.",
 };
 
 export default async function DonatePage({ searchParams }: DonatePageProps) {
