@@ -3,7 +3,7 @@ import { createServer } from "node:net";
 import { resolve } from "node:path";
 
 const routes = [
-  ["/", "Play a donor"],
+  ["/", "Use donor view"],
   ["/donate", "Fill example"],
   ["/listings", "Available listings"],
   ["/dashboard", "kg claimed but not collected"],
