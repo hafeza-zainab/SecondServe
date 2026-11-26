@@ -1,5 +1,8 @@
 # SecondServe — Buildathon draft
 
+**Live demo:** [SecondServe](https://secondserve-i4r1.onrender.com)  
+**Repository:** [hafeza-zainab/SecondServe](https://github.com/hafeza-zainab/SecondServe)
+
 ## Problem and goal
 
 Campus canteens and hostel messes may have surplus food with a short pickup window, while nearby community organizations need a way to see and claim it. SecondServe is a sample workflow for posting a listing, claiming it as an NGO, and confirming pickup as the donor.
@@ -21,5 +24,5 @@ Testing also recorded real failures: the initial Turbopack build hit a CSS worke
 Next.js App Router, React, TypeScript, Tailwind CSS, Prisma 7, SQLite through `@prisma/adapter-libsql`, and a TypeScript logistic-regression predictor trained on synthetic data. Built solo with Codex-generated code in small reviewed steps; Claude was used for code review and documentation.
 
 **Demo video:** [TODO: demo video link]  
-**Screenshots:** [TODO: screenshots]  
+**Screenshots:** [TODO: Buildathon screenshots]  
 **Discord question date:** [TODO: Buildathon Discord question date]

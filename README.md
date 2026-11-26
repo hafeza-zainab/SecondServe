@@ -4,6 +4,7 @@ SecondServe coordinates sample surplus food listings between campus donors and n
 
 **Setting:** Campus canteens and hostel messes.  
 **Live demo:** [SecondServe](https://secondserve-i4r1.onrender.com)  
+**Repository:** [hafeza-zainab/SecondServe](https://github.com/hafeza-zainab/SecondServe)  
 **Demo video:** [TODO: demo video link]  
 **What to try in 60 seconds:** Switch to a donor, post a listing, switch to an NGO and claim it, then return as the donor to confirm pickup and view the Dashboard.
 

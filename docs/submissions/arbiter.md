@@ -1,5 +1,8 @@
 # SecondServe — Arbiter draft
 
+**Live demo:** [SecondServe](https://secondserve-i4r1.onrender.com)  
+**Repository:** [hafeza-zainab/SecondServe](https://github.com/hafeza-zainab/SecondServe)
+
 ## What it does
 
 SecondServe demonstrates a way for campus canteens and hostel messes to post sample surplus-food listings, for an NGO to claim a listing, and for its donor to confirm pickup. Its dashboard distinguishes picked-up kilograms from food claimed but not collected and reports sample-data outcome measures.
@@ -21,5 +24,5 @@ Research context: a survey of 57 U.S. university foodservice representatives rep
 Next steps are real authentication and organization onboarding, managed persistence, and evaluation of a future predictor against suitable real-world data. A campus deployment could give each participating canteen or hostel mess a donor account, onboard local NGOs, and operate the listing and pickup workflow on a maintained host with persistent storage. That would require privacy, food-safety, and operational procedures before use; no such deployment or pilot is claimed here.
 
 **Demo video:** [TODO: demo video link]  
-**Screenshots:** [TODO: screenshots]  
+**Screenshots:** [TODO: Arbiter screenshots]  
 **Discord question date:** [TODO: Arbiter Discord question date]
