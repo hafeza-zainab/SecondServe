@@ -136,7 +136,7 @@ export async function seedDemoData(transaction?: Prisma.TransactionClient) {
           createdAt: hoursFromNow(-24),
           title: "Seasonal vegetables and rice (sample)",
           foodType: "Cooked meals",
-          quantityKg: 30,
+          quantityKg: 19,
           pickupStart: hoursFromNow(-7),
           pickupEnd: hoursFromNow(-5),
           locationText: "Sunrise Hostel Mess, North Campus",
@@ -145,14 +145,14 @@ export async function seedDemoData(transaction?: Prisma.TransactionClient) {
       });
 
       const pickedUpSamples = [
-        { daysAgo: 1, hour: 12, donor: canteen, ngo: foodLink, title: "Lentil rice bowls", foodType: "Cooked meals", quantityKg: 8 },
-        { daysAgo: 1, hour: 16, donor: hostelMess, ngo: hopePantry, title: "Vegetable curry trays", foodType: "Cooked meals", quantityKg: 12 },
-        { daysAgo: 2, hour: 12, donor: caterer, ngo: foodLink, title: "Fresh bread baskets", foodType: "Bakery", quantityKg: 6 },
-        { daysAgo: 2, hour: 16, donor: canteen, ngo: hopePantry, title: "Paneer rice meals", foodType: "Cooked meals", quantityKg: 14 },
-        { daysAgo: 4, hour: 12, donor: hostelMess, ngo: foodLink, title: "Seasonal vegetable packs", foodType: "Produce", quantityKg: 9 },
-        { daysAgo: 4, hour: 16, donor: caterer, ngo: hopePantry, title: "Pasta lunch portions", foodType: "Cooked meals", quantityKg: 11 },
-        { daysAgo: 5, hour: 12, donor: canteen, ngo: foodLink, title: "Banana bread loaves", foodType: "Bakery", quantityKg: 7 },
-        { daysAgo: 5, hour: 16, donor: hostelMess, ngo: hopePantry, title: "Chickpea meal portions", foodType: "Cooked meals", quantityKg: 13 }
+        { daysAgo: 1, hour: 12, donor: canteen, ngo: foodLink, title: "Lentil rice bowls", foodType: "Cooked meals", quantityKg: 9.5 },
+        { daysAgo: 1, hour: 16, donor: hostelMess, ngo: hopePantry, title: "Vegetable curry trays", foodType: "Cooked meals", quantityKg: 14 },
+        { daysAgo: 2, hour: 12, donor: caterer, ngo: foodLink, title: "Fresh bread baskets", foodType: "Bakery", quantityKg: 4.5 },
+        { daysAgo: 4, hour: 12, donor: canteen, ngo: hopePantry, title: "Paneer rice meals", foodType: "Cooked meals", quantityKg: 17 },
+        { daysAgo: 4, hour: 16, donor: hostelMess, ngo: foodLink, title: "Seasonal vegetable packs", foodType: "Produce", quantityKg: 11.5 },
+        { daysAgo: 5, hour: 12, donor: caterer, ngo: hopePantry, title: "Pasta lunch portions", foodType: "Cooked meals", quantityKg: 6.5 },
+        { daysAgo: 6, hour: 12, donor: canteen, ngo: foodLink, title: "Banana bread loaves", foodType: "Bakery", quantityKg: 5 },
+        { daysAgo: 6, hour: 16, donor: hostelMess, ngo: hopePantry, title: "Chickpea meal portions", foodType: "Cooked meals", quantityKg: 33 }
       ] as const;
 
       for (const sample of pickedUpSamples) {
