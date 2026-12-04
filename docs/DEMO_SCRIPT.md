@@ -20,7 +20,7 @@
 | 2:02–2:15 | Scene 8 explains the sample-data and synthetic-model limits. | “A U.S. university survey reported labor and liability barriers to donation; that is context, not local validation. This prototype uses sample records and a synthetic predictor.” |
 | 2:15–2:30 | When **Walkthrough complete** appears, click the red **X**. End on Home after it cleans up the temporary listing and restores the previous acting identity. | “Similar listing platforms already exist. SecondServe focuses on traceable claim-to-pickup outcomes; it does not claim measured impact or to be first.” |
 
-If a tour is abandoned before the red **X** is used, **Reset demo data** removes its listing and claim. Starting a new tour also removes an abandoned tour from that browser; an older tour page cannot act on the replacement tour.
+If a tour is abandoned before the red **X** is used, **Reset demo data** removes its listing and claim. Starting a new tour also removes an abandoned tour from that browser and any tour data older than 30 minutes; an older tour page cannot act on the replacement tour.
 
 ## If the host is waking
 

@@ -9,6 +9,9 @@ import { CLAIMED, EXPIRED, OPEN, PICKED_UP, ROLES, UNCOLLECTED } from "../lib/co
 import { calculateImpactMetrics } from "../lib/metrics";
 import {
   createGuidedDemoListing,
+  finishGuidedDemo,
+  GUIDED_DEMO_LOCATION,
+  GUIDED_DEMO_TITLE,
   isCurrentGuidedDemoToken,
   removeGuidedDemoListing,
   startGuidedDemoListing
@@ -686,6 +689,111 @@ test("another donor cannot confirm a guided tour pickup", async () => {
 test("a stale guided-tour token cannot act on the replacement tour", () => {
   assert.equal(isCurrentGuidedDemoToken("new-tour-token", "old-tour-token"), false);
   assert.equal(isCurrentGuidedDemoToken("new-tour-token", "new-tour-token"), true);
+});
+
+async function backdateListing(listingId: string, minutesAgo: number) {
+  await prisma.listing.update({
+    where: { id: listingId },
+    data: { createdAt: new Date(Date.now() - minutesAgo * 60_000) }
+  });
+}
+
+test("starting a guided tour removes only tour rows older than 30 minutes", async () => {
+  await seedDemoData();
+  const [donor, ngo] = await Promise.all([
+    prisma.organization.findFirstOrThrow({ where: { name: "Greenfield Canteen (sample)" } }),
+    prisma.organization.findFirstOrThrow({ where: { name: "Community Food Link (sample)" } })
+  ]);
+  const realDonor = await prisma.organization.create({
+    data: { name: "Unlabelled donor", role: ROLES.DONOR, area: "Test area" }
+  });
+  const staleTour = await createGuidedDemoListing(donor.id);
+  assert.equal(await claimListing(staleTour.id, ngo.id), "Claimed");
+  await backdateListing(staleTour.id, 31);
+  const runningTour = await createGuidedDemoListing(donor.id);
+  await backdateListing(runningTour.id, 29);
+  const oldLookalikes = await Promise.all([
+    [GUIDED_DEMO_TITLE, "Greenfield Canteen, Main Street", donor.id],
+    [GUIDED_DEMO_TITLE.toLowerCase(), GUIDED_DEMO_LOCATION, donor.id],
+    [GUIDED_DEMO_TITLE, GUIDED_DEMO_LOCATION, realDonor.id]
+  ].map(([title, locationText, donorId]) => prisma.listing.create({
+    data: {
+      donorId,
+      title,
+      foodType: "Cooked meals",
+      quantityKg: 12.5,
+      pickupStart: new Date(Date.now() + 5 * 60_000),
+      pickupEnd: new Date(Date.now() + 60 * 60_000),
+      locationText,
+      status: OPEN,
+      createdAt: new Date(Date.now() - 2 * 60 * 60_000)
+    }
+  })));
+
+  const nextTour = await startGuidedDemoListing(donor.id);
+
+  assert.equal(await prisma.listing.findUnique({ where: { id: staleTour.id } }), null);
+  assert.equal(await prisma.claim.findUnique({ where: { listingId: staleTour.id } }), null);
+  for (const kept of [runningTour, nextTour, ...oldLookalikes]) {
+    assert.ok(await prisma.listing.findUnique({ where: { id: kept.id } }), `${kept.title} was removed`);
+  }
+  assert.equal(await prisma.listing.count(), 19 + 2 + oldLookalikes.length);
+  assert.equal(await prisma.claim.count(), 14);
+});
+
+test("finishing a guided tour twice or after a reset does not throw", async () => {
+  await seedDemoData();
+  const [donor, ngo] = await Promise.all([
+    prisma.organization.findFirstOrThrow({ where: { name: "Greenfield Canteen (sample)" } }),
+    prisma.organization.findFirstOrThrow({ where: { name: "Community Food Link (sample)" } })
+  ]);
+  const token = "tour-token";
+  const tour = await createGuidedDemoListing(donor.id);
+  assert.equal(await claimListing(tour.id, ngo.id), "Claimed");
+  assert.equal(await markPickedUp(tour.id, donor.id), "Picked up");
+
+  assert.deepEqual(await finishGuidedDemo(token, token, tour.id), { current: true, removed: true });
+  // A repeated request can arrive before the browser has dropped the tour cookies.
+  assert.deepEqual(await finishGuidedDemo(token, token, tour.id), { current: true, removed: false });
+  assert.deepEqual(await finishGuidedDemo(undefined, token, undefined), { current: false, removed: false });
+  assert.equal(await prisma.listing.count(), 19);
+  assert.equal(await prisma.claim.count(), 14);
+
+  const abandoned = await createGuidedDemoListing(donor.id);
+  assert.equal(await claimListing(abandoned.id, ngo.id), "Claimed");
+  await resetDemoData();
+  assert.deepEqual(await finishGuidedDemo(token, token, abandoned.id), { current: true, removed: false });
+  assert.equal(await prisma.organization.count(), 5);
+  assert.equal(await prisma.listing.count(), 19);
+  assert.equal(await prisma.claim.count(), 14);
+});
+
+test("finishing a guided tour never deletes non-tour rows", async () => {
+  await seedDemoData();
+  const [donor, ngo] = await Promise.all([
+    prisma.organization.findFirstOrThrow({ where: { name: "Greenfield Canteen (sample)" } }),
+    prisma.organization.findFirstOrThrow({ where: { name: "Community Food Link (sample)" } })
+  ]);
+  const seededListing = await prisma.listing.findFirstOrThrow({ where: { status: PICKED_UP } });
+  const userListing = await createListingService(createInput({ title: GUIDED_DEMO_TITLE }), donor.id);
+  const replacementTour = await createGuidedDemoListing(donor.id);
+  assert.equal(await claimListing(replacementTour.id, ngo.id), "Claimed");
+
+  // A stale or edited listing cookie that names a non-tour row removes nothing.
+  for (const listingId of [seededListing.id, userListing.id, "x".repeat(65)]) {
+    assert.deepEqual(await finishGuidedDemo("token", "token", listingId), { current: true, removed: false });
+  }
+  // Controls left over from a replaced tour cannot remove the new tour.
+  assert.deepEqual(
+    await finishGuidedDemo("new-tour-token", "old-tour-token", replacementTour.id),
+    { current: false, removed: false }
+  );
+
+  assert.ok(await prisma.claim.findUnique({ where: { listingId: seededListing.id } }));
+  assert.ok(await prisma.listing.findUnique({ where: { id: userListing.id } }));
+  assert.ok(await prisma.claim.findUnique({ where: { listingId: replacementTour.id } }));
+  assert.equal(await prisma.listing.count(), 21);
+  assert.equal(await prisma.claim.count(), 15);
 });
 
 test("user-created listing cap excludes the seeded rows and explains how to reset", async () => {

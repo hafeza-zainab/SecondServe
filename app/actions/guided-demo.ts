@@ -9,10 +9,9 @@ import { ACTING_ORGANIZATION_COOKIE } from "../../lib/acting-as";
 import { claimListing, markPickedUp } from "../../lib/services/listings";
 import {
   createGuidedDemoListing,
-  GUIDED_DEMO_LOCATION,
-  GUIDED_DEMO_TITLE,
+  finishGuidedDemo,
   isCurrentGuidedDemoToken,
-  removeGuidedDemoListing,
+  isGuidedDemoListing,
   startGuidedDemoListing
 } from "../../lib/services/guided-demo";
 
@@ -31,11 +30,7 @@ async function findTourListing(runToken: string) {
     where: { id: listingId },
     include: { donor: { select: { name: true, role: true } } }
   });
-  if (
-    !listing || listing.title !== GUIDED_DEMO_TITLE ||
-    listing.locationText !== GUIDED_DEMO_LOCATION ||
-    listing.donor.role !== ROLES.DONOR || !listing.donor.name.endsWith("(sample)")
-  ) {
+  if (!listing || !isGuidedDemoListing(listing)) {
     throw new Error("Guided demo listing was not found.");
   }
   return listing;
@@ -154,11 +149,15 @@ export async function pickUpGuidedDemoAction(runToken: string) {
 }
 
 export async function cleanUpGuidedDemoAction(runToken: string) {
-  await findTourListing(runToken);
   const cookieStore = await cookies();
+  const { current } = await finishGuidedDemo(
+    cookieStore.get(TOUR_TOKEN_COOKIE)?.value,
+    runToken,
+    cookieStore.get(TOUR_LISTING_COOKIE)?.value
+  );
+  // Already finished, or replaced by a newer tour: nothing to remove or restore.
+  if (!current) return;
   const previousOrganizationId = cookieStore.get(TOUR_PREVIOUS_ORGANIZATION_COOKIE)?.value ?? null;
-  const listingId = cookieStore.get(TOUR_LISTING_COOKIE)?.value;
-  if (listingId) await removeGuidedDemoListing(listingId);
   if (previousOrganizationId) {
     const previousOrganization = await prisma.organization.findUnique({
       where: { id: previousOrganizationId },
