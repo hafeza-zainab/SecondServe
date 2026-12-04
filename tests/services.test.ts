@@ -715,7 +715,9 @@ test("starting a guided tour removes only tour rows older than 30 minutes", asyn
   const oldLookalikes = await Promise.all([
     [GUIDED_DEMO_TITLE, "Greenfield Canteen, Main Street", donor.id],
     [GUIDED_DEMO_TITLE.toLowerCase(), GUIDED_DEMO_LOCATION, donor.id],
-    [GUIDED_DEMO_TITLE, GUIDED_DEMO_LOCATION, realDonor.id]
+    [GUIDED_DEMO_TITLE, GUIDED_DEMO_LOCATION, realDonor.id],
+    // The title used before the "Guided demo:" prefix is not tour data any more.
+    ["Canteen lunch trays (sample)", GUIDED_DEMO_LOCATION, donor.id]
   ].map(([title, locationText, donorId]) => prisma.listing.create({
     data: {
       donorId,
@@ -732,6 +734,7 @@ test("starting a guided tour removes only tour rows older than 30 minutes", asyn
 
   const nextTour = await startGuidedDemoListing(donor.id);
 
+  assert.equal(nextTour.title, "Guided demo: canteen lunch trays (sample)");
   assert.equal(await prisma.listing.findUnique({ where: { id: staleTour.id } }), null);
   assert.equal(await prisma.claim.findUnique({ where: { listingId: staleTour.id } }), null);
   for (const kept of [runningTour, nextTour, ...oldLookalikes]) {

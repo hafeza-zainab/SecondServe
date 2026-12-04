@@ -6,8 +6,8 @@ import { createListing } from "./listings";
 // Tour rows are recognised by this fixed title prefix together with the tour
 // location and a sample donor. A single tour run is identified by the listing id
 // returned when it was created; its claim is found through that listing id.
-export const GUIDED_DEMO_TITLE_PREFIX = "Canteen lunch trays (sample)";
-export const GUIDED_DEMO_TITLE = GUIDED_DEMO_TITLE_PREFIX;
+export const GUIDED_DEMO_TITLE_PREFIX = "Guided demo:";
+export const GUIDED_DEMO_TITLE = `${GUIDED_DEMO_TITLE_PREFIX} canteen lunch trays (sample)`;
 export const GUIDED_DEMO_LOCATION = "Canteen loading bay (sample)";
 export const GUIDED_DEMO_STALE_AFTER_MS = 30 * 60_000;
 

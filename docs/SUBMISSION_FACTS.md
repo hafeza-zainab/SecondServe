@@ -40,7 +40,7 @@ Facts below are verifiable in this repository.
 ## Demo mode
 
 - The acting-as selector uses sample organizations and is not authentication.
-- The guided demo creates a temporary “Canteen lunch trays (sample)” listing, uses the selected sample NGO to claim it and the owning sample donor to confirm pickup, then cleans up that listing and its claim when closed.
+- The guided demo creates a temporary “Guided demo: canteen lunch trays (sample)” listing, uses the selected sample NGO to claim it and the owning sample donor to confirm pickup, then cleans up that listing and its claim when closed.
 - Reset removes abandoned tour rows; starting another tour cleans up the previous tour for that browser and any tour rows older than 30 minutes. A per-tour token prevents stale controls from mutating a replacement tour.
 - Reset controls are available in the footer and on `/about`, ask for confirmation, and enforce a 30-second per-process cooldown.
 - On the hosted demo, sample data resets when the server restarts or redeploys; the first load can take about a minute.
