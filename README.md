@@ -72,7 +72,7 @@ npm run seed
 npm run dev
 ```
 
-The sandbox used for this project cannot run `npx prisma db push`; there, initialize with `npm run db:init` instead.
+`npm run db:init` creates the tables from the checked-in prisma/schema.sql without Prisma's schema engine; the automated tests use it. `npx prisma db push` also works.
 
 `DATABASE_URL` defaults to `file:./dev.db`; `.env.example` contains that value. The seed creates 5 sample organizations and 19 sample listings (10 `PICKED_UP`, 3 `CLAIMED`, 3 `OPEN`, 2 `EXPIRED`, and 1 `UNCOLLECTED`) with 14 claims; it skips seeding when organizations already exist. Demo data resets when the hosted server restarts or redeploys.
 
