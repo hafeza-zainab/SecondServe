@@ -20,14 +20,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Type check
-        run: npx tsc --noEmit
-
-      - name: Run unit tests
-        run: npm test
-
-      - name: Initialize isolated test database and run DB tests
-        run: npm run test:db
-
-      - name: Build
-        run: npm run build
+      # Same ordered gates as the local pre-merge check: TypeScript, pure tests
+      # under TZ=UTC and TZ=Asia/Kolkata, isolated DB tests, docs-number check,
+      # and the production build. It stops at the first failing step.
+      - name: Run pre-merge checks
+        run: npm run verify
