@@ -31,4 +31,4 @@ export const LIMITS = [
 ] as const;
 
 export const AI_DISCLOSURE =
-  "Built solo. Codex was used for code generation in small reviewed steps; Claude was used for code review and drafting documentation. I reviewed and tested the result.";
+  "Built solo. Codex and Kiro were used for code generation in small reviewed steps; Claude was used for code review and drafting documentation. I reviewed and tested the result.";

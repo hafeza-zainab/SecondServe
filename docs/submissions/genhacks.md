@@ -7,7 +7,9 @@ SecondServe is a campus food-sharing demo for coordinating sample surplus-food l
 
 Research grounding is qualified: a survey of 57 U.S. university foodservice representatives reported labor and liability barriers to donation, but it is not local validation. A related 2026 paper describes a similar donor-NGO workflow, so this project does not claim to be the first such platform. See [research notes](../RESEARCH_CONTEXT.md).
 
-Built solo. **AI tools:** Codex generated code in small reviewed steps; Claude was used for review and documentation. The result was reviewed and tested. The current repository has 18 pure tests and 35 isolated database tests.
+Built solo. Codex and Kiro were used for code generation in small reviewed steps; Claude was used for code review and drafting documentation. I reviewed and tested the result. The current repository has 18 pure tests and 35 isolated database tests.
+
+[Z to confirm: any other AI tool used?]
 
 **Track:** [TODO: choose track]  
 **Demo video:** [TODO: demo video link]  

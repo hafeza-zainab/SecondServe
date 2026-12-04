@@ -103,7 +103,9 @@ The sandbox used for this project cannot run `npx prisma db push`; there, initia
 
 ## AI disclosure
 
-Codex generated code in small reviewed steps, and Claude was used for review and documentation. I reviewed and tested the result.
+Built solo. Codex and Kiro were used for code generation in small reviewed steps; Claude was used for code review and drafting documentation. I reviewed and tested the result.
+
+[Z to confirm: any other AI tool used?]
 
 ## What's next
 
