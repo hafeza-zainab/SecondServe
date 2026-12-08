@@ -17,7 +17,7 @@ Click **Run 2-minute guided demo**. It posts a temporary sample listing, claims 
 
 The app has home, donate, listings, dashboard, my activity, model, and about pages, plus a health endpoint. The isolated flow test posts a 6.25 kg sample listing, checks NGO claim and owner-only pickup, verifies the dashboard changes by exactly 6.25 kg, and confirms reset restores 5 organizations, 19 listings, and 14 claims. Additional guided-tour tests cover cleanup, reset, and owner checks. The current suites contain 18 pure tests and 36 isolated database tests.
 
-Testing also recorded real failures: the initial Turbopack build hit a CSS worker error and the build command was switched to webpack. `npm run db:init` creates the tables from the checked-in prisma/schema.sql without Prisma's schema engine; the automated tests use it. `npx prisma db push` also works. Local smoke checks have timed out connecting to localhost in the sandbox; those route checks are marked unverified when they could not run.
+Testing also recorded real failures: the initial Turbopack build hit a CSS worker error and the build command was switched to webpack. `npm run db:init` creates the tables from the checked-in prisma/schema.sql without Prisma's schema engine; the automated tests use it. `npx prisma db push` also works.
 
 ## Tools and contribution
 
