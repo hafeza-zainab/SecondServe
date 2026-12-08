@@ -41,7 +41,7 @@ Captured from the production build with the sample data by `npx tsx scripts/scre
 
 ![Listings at 1280 px](docs/screenshots/listings-1280.png)
 
-![Dashboard at 1280 px](docs/screenshots/dashboard-1280.png)
+![Dashboard at 1280 px, full page](docs/screenshots/dashboard-1280-full.png)
 
 | Page | 1280 px | 360 px |
 | ---- | ------- | ------ |
@@ -52,6 +52,8 @@ Captured from the production build with the sample data by `npx tsx scripts/scre
 | My activity | [my-1280.png](docs/screenshots/my-1280.png) | [my-360.png](docs/screenshots/my-360.png) |
 | Model | [model-1280.png](docs/screenshots/model-1280.png) | [model-360.png](docs/screenshots/model-360.png) |
 | About | [about-1280.png](docs/screenshots/about-1280.png) | [about-360.png](docs/screenshots/about-360.png) |
+
+Full-page captures at 1280 px: [listings-1280-full.png](docs/screenshots/listings-1280-full.png) and [dashboard-1280-full.png](docs/screenshots/dashboard-1280-full.png).
 
 ## Architecture
 

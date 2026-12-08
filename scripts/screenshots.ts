@@ -14,6 +14,9 @@ const databaseUrl = `file:./${databaseName}`;
 const outputDir = resolve(root, "docs/screenshots");
 const widths = [1280, 360] as const;
 const height = 800;
+// Pages also captured as full-page screenshots (<name>-1280-full.png) at this width.
+const fullPageWidth = 1280;
+const fullPagePaths = new Set<string>(["/listings", "/dashboard"]);
 const routes = [
   ["home", "/"],
   ["listings", "/listings"],
@@ -139,6 +142,11 @@ async function capturePages(origin: string, problems: Problem[]) {
         const file = `docs/screenshots/${name}-${width}.png`;
         await page.screenshot({ path: resolve(root, file) });
         console.log(`${path} at ${width}px: scrollWidth ${size.scrollWidth}, innerWidth ${size.innerWidth}, console errors ${consoleErrors.length} -> ${file}`);
+        if (width === fullPageWidth && fullPagePaths.has(path)) {
+          const fullFile = `docs/screenshots/${name}-${width}-full.png`;
+          await page.screenshot({ path: resolve(root, fullFile), fullPage: true });
+          console.log(`${path} at ${width}px full page -> ${fullFile}`);
+        }
         await page.close();
       }
       await context.close();
