@@ -113,10 +113,25 @@ async function capturePages(origin: string, problems: Problem[]) {
           innerWidth: window.innerWidth
         }));
         if (size.scrollWidth > size.innerWidth) {
+          // Elements that end past both the viewport and their parent's right edge show
+          // where the extra width starts.
+          const stickingOut = await page.evaluate(() => [...document.body.querySelectorAll("*")]
+            .filter((element) => {
+              const parent = element.parentElement;
+              const right = element.getBoundingClientRect().right;
+              return parent !== null && right > window.innerWidth + 1 && right > parent.getBoundingClientRect().right + 1;
+            })
+            .slice(0, 5)
+            .map((element) => {
+              const box = element.getBoundingClientRect();
+              const classes = typeof element.className === "string" ? element.className.trim().split(/\s+/).slice(0, 4).join(".") : "";
+              const text = (element.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+              return `${element.tagName.toLowerCase()}${classes ? `.${classes}` : ""} "${text}" width ${Math.round(box.width)} right ${Math.round(box.right)}`;
+            }));
           problems.push({
             path,
             width,
-            issue: `horizontal overflow: scrollWidth ${size.scrollWidth} > innerWidth ${size.innerWidth}`
+            issue: `horizontal overflow: scrollWidth ${size.scrollWidth} > innerWidth ${size.innerWidth}; sticking out: ${stickingOut.join(" | ") || "none found"}`
           });
         }
         for (const text of consoleErrors) problems.push({ path, width, issue: `console error: ${text}` });

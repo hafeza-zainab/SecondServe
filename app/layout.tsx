@@ -25,7 +25,7 @@ export default async function RootLayout({
     <html lang="en">
       <body className="flex min-h-screen flex-col bg-canvas font-sans text-app-ink">
         <header className="border-b border-line bg-panel px-4 py-4 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-3">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-3">
             <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <a href="/" className="flex items-center gap-3 text-xl font-bold tracking-tight text-gray-950">
                 <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-green-800 text-sm font-extrabold text-white">S</span>
