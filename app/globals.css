@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Phones 400 px wide or less. Used by the guided tour panel. */
+@custom-variant narrow (@media (max-width: 400px));
+
 :root {
   color-scheme: light;
   --color-background: #fafaf7;
