@@ -34,7 +34,7 @@ Facts below are verifiable in this repository.
 ## Verification counts
 
 - Pure Node test suite: 18 tests (`npm test`).
-- Isolated Prisma service test suite: 35 tests (`npm run test:db`); it initializes `test.db` through `npm run db:init`.
+- Isolated Prisma service test suite: 36 tests (`npm run test:db`); it initializes `test.db` through `npm run db:init`.
 - The pure suite was run with both `TZ=UTC` and `TZ=Asia/Kolkata`.
 
 ## Demo mode

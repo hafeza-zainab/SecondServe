@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { prisma } from "../lib/db";
 import { resetDemoData } from "../lib/demo";
-import { seedDemoData } from "../prisma/seed";
+import { buildSeedData, seedDemoData } from "../prisma/seed";
 import { resolveActingOrganization } from "../lib/acting-as-selection";
 import { CLAIMED, EXPIRED, OPEN, PICKED_UP, ROLES, UNCOLLECTED } from "../lib/constants";
 import { calculateImpactMetrics } from "../lib/metrics";
@@ -797,6 +797,30 @@ test("finishing a guided tour never deletes non-tour rows", async () => {
   assert.ok(await prisma.claim.findUnique({ where: { listingId: replacementTour.id } }));
   assert.equal(await prisma.listing.count(), 21);
   assert.equal(await prisma.claim.count(), 15);
+});
+
+test("seed pickup totals do not depend on the IST time of day the seed runs", () => {
+  const expectedTotals = [38, 6.5, 28.5, 0, 4.5, 23.5, 34.5];
+  // 00:05 also covers the first 10 minutes after IST midnight.
+  for (const istTime of ["00:05", "00:30", "03:00", "12:00", "23:30"]) {
+    const now = new Date(`2026-12-04T${istTime}:00+05:30`);
+    const { listings } = buildSeedData(now);
+    const claims = listings.flatMap((listing) => listing.claim
+      ? [{ claimedAt: listing.claim.claimedAt, pickedUpAt: listing.claim.pickedUpAt, listing }]
+      : []);
+    assert.equal(claims.length, 14);
+    for (const claim of claims) {
+      const label = `${claim.listing.title} at ${istTime} IST`;
+      assert.ok(claim.listing.createdAt < claim.claimedAt, `${label}: created after its claim`);
+      assert.ok(claim.claimedAt <= now, `${label}: claimed in the future`);
+      if (claim.pickedUpAt) {
+        assert.ok(claim.claimedAt < claim.pickedUpAt, `${label}: picked up before its claim`);
+        assert.ok(claim.pickedUpAt <= now, `${label}: picked up in the future`);
+      }
+    }
+    const { pickedUpByDay } = calculateImpactMetrics(listings, claims, now);
+    assert.deepEqual(pickedUpByDay.map(({ quantityKg }) => quantityKg), expectedTotals, `daily totals at ${istTime} IST`);
+  }
 });
 
 test("user-created listing cap excludes the seeded rows and explains how to reset", async () => {
