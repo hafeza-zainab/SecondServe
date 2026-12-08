@@ -35,9 +35,23 @@ The **Use donor view** and **Use NGO view** shortcuts and the acting-as selector
 
 ## Screenshots
 
-- Home: [TODO: home screenshot]
-- Listings: [TODO: listings screenshot]
-- Dashboard: [TODO: dashboard screenshot]
+Captured from the production build with the sample data by `npx tsx scripts/screenshots.ts` at 1280x800 and 360x800 (run `npm run build` first).
+
+![Home at 1280 px](docs/screenshots/home-1280.png)
+
+![Listings at 1280 px](docs/screenshots/listings-1280.png)
+
+![Dashboard at 1280 px](docs/screenshots/dashboard-1280.png)
+
+| Page | 1280 px | 360 px |
+| ---- | ------- | ------ |
+| Home | [home-1280.png](docs/screenshots/home-1280.png) | [home-360.png](docs/screenshots/home-360.png) |
+| Listings | [listings-1280.png](docs/screenshots/listings-1280.png) | [listings-360.png](docs/screenshots/listings-360.png) |
+| Dashboard | [dashboard-1280.png](docs/screenshots/dashboard-1280.png) | [dashboard-360.png](docs/screenshots/dashboard-360.png) |
+| Donate | [donate-1280.png](docs/screenshots/donate-1280.png) | [donate-360.png](docs/screenshots/donate-360.png) |
+| My activity | [my-1280.png](docs/screenshots/my-1280.png) | [my-360.png](docs/screenshots/my-360.png) |
+| Model | [model-1280.png](docs/screenshots/model-1280.png) | [model-360.png](docs/screenshots/model-360.png) |
+| About | [about-1280.png](docs/screenshots/about-1280.png) | [about-360.png](docs/screenshots/about-360.png) |
 
 ## Architecture
 
