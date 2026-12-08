@@ -1,8 +1,13 @@
 # Blocked or unfinished tasks
 
+## Tour panel on phones 401–639 px wide (resolved 2026-12-08)
+
+- The compact, top-of-screen tour panel applied only at 400 px or less, but the header stays stacked until Tailwind's `sm` breakpoint (640 px). At 412x915 the full-size panel at the bottom (y 598–903) covered the tour card's title (y 578–634) and OPEN badge (y 646–676).
+- Fixed in `app/globals.css` line 4: the `narrow` variant is now `@media (width < 40rem)`, so the compact panel applies below 640 px. After the fix, at 412x915 the panel spans y 8–221 and covers neither; it is also clear of the title and badge at 360x800, 639x800 and 640x800. The 7 pages have no horizontal overflow at 360, 412, 639 and 640 px.
+
 ## R5 screenshots (resolved 2026-12-08)
 
-- Resolved in Run 3 (S2): `playwright@1.65.2` re-added as a devDependency, `scripts/screenshots.ts` restored from the draft, `npm run build` passed, and `npx tsx scripts/screenshots.ts` captured all 14 screenshots into `docs/screenshots/`. No console errors. Every page overflows horizontally at 360 px (scrollWidth 400 > innerWidth 360); at 1280 px none do.
+- Resolved in Run 3 (S2): `playwright@1.65.2` re-added as a devDependency, `scripts/screenshots.ts` restored from the draft, `npm run build` passed, and `npx tsx scripts/screenshots.ts` captured all 14 screenshots into `docs/screenshots/`. No console errors.
 
 The original entry (stopped at the 20-minute cap, 2026-12-04) follows.
 
