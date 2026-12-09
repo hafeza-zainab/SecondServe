@@ -6,6 +6,10 @@ import { SubmitButton } from "./submit-button";
 
 const initialState: DemoResetState = { kind: "idle", message: "" };
 
+// Also used by the guided demo's Reset demo control.
+export const RESET_DEMO_CONFIRM_MESSAGE =
+  "Reset all demo data to the sample starting state? This removes listings and claims created during this session.";
+
 type ResetDemoButtonProps = {
   compact?: boolean;
 };
@@ -14,7 +18,7 @@ export function ResetDemoButton({ compact = false }: ResetDemoButtonProps) {
   const [state, formAction] = useActionState(resetDemoDataAction, initialState);
 
   function confirmReset(event: FormEvent<HTMLFormElement>) {
-    if (!window.confirm("Reset all demo data to the sample starting state? This removes listings and claims created during this session.")) {
+    if (!window.confirm(RESET_DEMO_CONFIRM_MESSAGE)) {
       event.preventDefault();
     }
   }

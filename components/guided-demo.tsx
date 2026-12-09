@@ -10,7 +10,9 @@ import {
   switchGuidedDemoToDonorAction,
   switchGuidedDemoToNgoAction
 } from "../app/actions/guided-demo";
+import { resetDemoDataAction, type DemoResetState } from "../app/actions/demo";
 import { CLAIMED, OPEN, PICKED_UP } from "../lib/constants";
+import { RESET_DEMO_CONFIRM_MESSAGE } from "./reset-demo-button";
 import {
   GUIDED_DEMO_FIRST_POSITION,
   GUIDED_DEMO_STEPS,
@@ -145,6 +147,7 @@ export function GuidedDemo() {
   const [paused, setPaused] = useState(false);
   // Record mode: time spent on the current view so far.
   const [viewElapsedMs, setViewElapsedMs] = useState(0);
+  const [resetState, setResetState] = useState<DemoResetState>({ kind: "idle", message: "" });
   const panelRef = useRef<HTMLElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<Phase>("idle");
@@ -198,6 +201,7 @@ export function GuidedDemo() {
     if (phaseRef.current !== "running") return;
     if (pausedRef.current) {
       changePaused(false);
+      setResetState({ kind: "idle", message: "" });
       // While the next page is still loading, the clock starts once it has been placed.
       if (!busyRef.current) clockStartedAt.current = performance.now();
     } else {
@@ -250,6 +254,7 @@ export function GuidedDemo() {
     busyRef.current = true;
     setBusy(true);
     clockStartedAt.current = null;
+    setResetState({ kind: "idle", message: "" });
     try {
       const identityBefore = identityRef.current;
       const actionsBefore = completedActions.current.size;
@@ -354,6 +359,38 @@ export function GuidedDemo() {
       busyRef.current = false;
       setBusy(false);
     }
+  }
+
+  // Reset demo, for a clean retake: the existing reset action (with the footer button's
+  // confirm and 30-second cooldown) restores the sample data, which also removes this
+  // tour's rows. The existing cleanup then clears the tour cookies, and the tour starts
+  // again at step 1 (paused in record mode).
+  async function resetDemo() {
+    if (busyRef.current || !window.confirm(RESET_DEMO_CONFIRM_MESSAGE)) return;
+    busyRef.current = true;
+    setBusy(true);
+    let result: DemoResetState = { kind: "error", message: "Could not reset demo data. Please try again later." };
+    try {
+      result = await resetDemoDataAction({ kind: "idle", message: "" }, new FormData());
+      if (result.kind === "success" && activeRunToken.current) {
+        await cleanUpGuidedDemoAction(activeRunToken.current).catch(() => undefined);
+      }
+    } catch {
+      // The request failed; result keeps the error message.
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+    if (result.kind !== "success") {
+      setResetState(result);
+      return;
+    }
+    forgetTour();
+    setError("");
+    changePaused(modeRef.current === "record");
+    changePhase("running");
+    await goTo(GUIDED_DEMO_FIRST_POSITION);
+    setResetState(result);
   }
 
   const startDemoRef = useRef(startDemo);
@@ -481,6 +518,9 @@ export function GuidedDemo() {
                   {isLastView ? "Finish" : "Next"}
                 </button>
               )}
+              <button type="button" className={secondaryControl} onClick={() => void resetDemo()} disabled={busy}>
+                Reset demo
+              </button>
               <button
                 type="button"
                 className={`${secondaryControl} min-w-10 text-2xl leading-none narrow:text-2xl`}
@@ -507,6 +547,11 @@ export function GuidedDemo() {
           )}
         </div>
         {phase === "error" && <p className="mt-2 text-lg text-caption-error narrow:text-base" role="alert">{error}</p>}
+        {resetState.message && (
+          <p className={`mt-2 text-base narrow:text-sm ${resetState.kind === "success" ? "text-caption-accent" : "text-caption-error"}`} role="status">
+            {resetState.message}
+          </p>
+        )}
 
         {running && (
           <div
