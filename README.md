@@ -131,5 +131,5 @@ Built solo. Codex and Kiro were used for code generation in small reviewed steps
 
 ## Demo video
 
-The recording run sheet is in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md). It follows the guided demo and fits within a 2:30 recording when the host is responsive.
+The recording run sheet is in [`docs/demo-script.md`](docs/demo-script.md). It follows the guided demo and fits within a 2:30 recording when the host is responsive.
 

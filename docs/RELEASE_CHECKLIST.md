@@ -50,7 +50,7 @@ If the fast-forward merge is unavailable, stop and resolve the branch history be
 
 ## 6. Record and submit
 
-- [ ] Reset the sample data immediately before recording. Use the 2:30 timeline in [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md); capture real screenshots and replace the screenshot placeholders.
+- [ ] Reset the sample data immediately before recording. Use the 2:30 timeline in [`demo-script.md`](demo-script.md); capture real screenshots and replace the screenshot placeholders.
 - [ ] Complete the author-only video, screenshot, and track fields in `docs/submissions/`.
 - [ ] Submit the Buildathon entry first. Then complete any remaining Arbiter and GenHacks submissions, including the chosen track and required Discord question dates.
 
