@@ -799,6 +799,42 @@ test("finishing a guided tour never deletes non-tour rows", async () => {
   assert.equal(await prisma.claim.count(), 15);
 });
 
+test("two full guided tour runs leave no duplicate or stale rows", async () => {
+  await seedDemoData();
+  const [donor, ngo] = await Promise.all([
+    prisma.organization.findFirstOrThrow({ where: { name: "Greenfield Canteen (sample)" } }),
+    prisma.organization.findFirstOrThrow({ where: { name: "Community Food Link (sample)" } })
+  ]);
+
+  async function rows() {
+    const [organizations, listings, claims] = await Promise.all([
+      prisma.organization.findMany({ select: { id: true }, orderBy: { id: "asc" } }),
+      prisma.listing.findMany({ select: { id: true, status: true }, orderBy: { id: "asc" } }),
+      prisma.claim.findMany({ select: { id: true, listingId: true, pickedUpAt: true }, orderBy: { id: "asc" } })
+    ]);
+    return { organizations, listings, claims };
+  }
+
+  const seeded = await rows();
+  for (const run of [1, 2]) {
+    const token = `tour-run-${run}`;
+    // Steps 2 to 4 of the tour: post as the donor, claim as the NGO, confirm pickup as the donor.
+    const tour = await startGuidedDemoListing(donor.id);
+    assert.equal(await claimListing(tour.id, ngo.id), "Claimed");
+    assert.equal(await markPickedUp(tour.id, donor.id), "Picked up");
+    // A repeated claim or pickup on the tour listing changes nothing.
+    assert.equal(await claimListing(tour.id, ngo.id), "Already claimed or expired");
+    assert.equal(await markPickedUp(tour.id, donor.id), "Already picked up or not claimed");
+    assert.equal(await prisma.listing.count({ where: { title: GUIDED_DEMO_TITLE } }), 1, `run ${run}: more than one tour listing`);
+    assert.equal(await prisma.claim.count({ where: { listingId: tour.id } }), 1, `run ${run}: more than one tour claim`);
+
+    // Esc or the close button finishes the run; finishing again removes nothing more.
+    assert.deepEqual(await finishGuidedDemo(token, token, tour.id), { current: true, removed: true });
+    assert.deepEqual(await finishGuidedDemo(token, token, tour.id), { current: true, removed: false });
+    assert.deepEqual(await rows(), seeded, `run ${run} left rows behind or changed seeded rows`);
+  }
+});
+
 test("seed pickup totals do not depend on the IST time of day the seed runs", () => {
   const expectedTotals = [38, 6.5, 28.5, 0, 4.5, 23.5, 34.5];
   // 00:05 also covers the first 10 minutes after IST midnight.

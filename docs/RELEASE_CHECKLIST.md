@@ -17,7 +17,7 @@ npm ci
 npm run verify
 ```
 
-`npm run verify` checks TypeScript, the pure test suite in both timezones, isolated DB tests, documentation numbers, and the production build. It stops at the first failure and reports its name. The DB suites initialize their own disposable databases whose names contain `test`; never run DB tests against `dev.db`. The current recorded suite sizes are 18 pure tests and 36 isolated database tests. Run `npm run smoke` separately when local networking is available; it starts and stops its own production server.
+`npm run verify` checks TypeScript, the pure test suite in both timezones, isolated DB tests, documentation numbers, and the production build. It stops at the first failure and reports its name. The DB suites initialize their own disposable databases whose names contain `test`; never run DB tests against `dev.db`. The current recorded suite sizes are 21 pure tests and 37 isolated database tests. Run `npm run smoke` separately when local networking is available; it starts and stops its own production server.
 
 ## 3. Complete manual browser checks
 

@@ -11,7 +11,7 @@ SecondServe demonstrates a way for campus canteens and hostel messes to post sam
 
 The web app uses Next.js App Router, React, TypeScript, and Tailwind CSS. Prisma 7 and SQLite store organizations, listings, and claims. A TypeScript logistic-regression model estimates claim likelihood from synthetic data; it is not evidence of real-world accuracy. The demo uses sample organizations and has no real authentication.
 
-Isolated database tests cover posting, NGO claims, owner-only pickup, dashboard kilograms, reset, and guided-tour cleanup. The suites have 18 pure tests and 36 database tests.
+Isolated database tests cover posting, NGO claims, owner-only pickup, dashboard kilograms, reset, and guided-tour cleanup. The suites have 21 pure tests and 37 database tests.
 
 Built solo. Codex and Kiro were used for code generation in small reviewed steps; Claude was used for code review and drafting documentation. I reviewed and tested the result.
 
