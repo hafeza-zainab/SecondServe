@@ -146,6 +146,7 @@ export function GuidedDemo() {
   // Record mode: time spent on the current view so far.
   const [viewElapsedMs, setViewElapsedMs] = useState(0);
   const panelRef = useRef<HTMLElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<Phase>("idle");
   const modeRef = useRef<GuidedDemoMode>("manual");
   const pausedRef = useRef(false);
@@ -405,9 +406,26 @@ export function GuidedDemo() {
     };
   }, [recording]);
 
+  // The spacer is as tall as the bottom panel plus its 24 px offset and 16 px of margin.
+  function sizeSpacer() {
+    if (panelRef.current && spacerRef.current) {
+      spacerRef.current.style.height = `${panelRef.current.offsetHeight + 40}px`;
+    }
+  }
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (phase === "idle" || !panel) return;
+    sizeSpacer();
+    const observer = new ResizeObserver(sizeSpacer);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [phase]);
+
   // Runs after the new caption has rendered, so the panel's final size is known.
   useLayoutEffect(() => {
     if (placedView === 0 || phaseRef.current !== "running") return;
+    sizeSpacer();
     placeFocusClearOfPanel(
       focusElements(guidedDemoView(positionRef.current).focus, activeListing.current),
       panelRef.current
@@ -425,36 +443,74 @@ export function GuidedDemo() {
     ? (guidedDemoElapsedBeforeMs(position) + Math.min(viewElapsedMs, guidedDemoViewDurationMs(position))) / GUIDED_DEMO_TOTAL_MS
     : (position.step + 1) / STEP_COUNT;
 
-  return (
-    // Below 640 px the stacked header pushes page content to the lower part of the
-    // screen, so the compact panel sits at the top, where it covers only the header.
-    <aside ref={panelRef} aria-label="Guided demo" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-2xl border border-gray-700 bg-gray-950 p-4 text-white shadow-2xl sm:inset-x-6 sm:bottom-6 sm:p-5 narrow:inset-x-2 narrow:top-2 narrow:bottom-auto narrow:max-h-[30svh] narrow:overflow-y-auto narrow:p-3" aria-live="polite" aria-atomic="true">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-green-300">SecondServe · guided sample demo</p>
-          <h2 className="mt-1 text-lg font-bold sm:text-xl narrow:text-base">
-            {running ? `Step ${position.step + 1} of ${STEP_COUNT} · ${step.title}` : phase === "complete" ? "Walkthrough complete" : "Walkthrough stopped"}
-          </h2>
-        </div>
-        {showControls && (
-          <button
-            type="button"
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-red-400 bg-red-950 text-2xl font-bold leading-none text-red-100 hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50"
-            onClick={() => void finishDemo()}
-            disabled={busy}
-            aria-label="Close guided demo and remove its temporary data"
-            title="Close demo"
-          >
-            ×
-          </button>
-        )}
-      </div>
+  // No transitions or animations anywhere in the panel, so a screen recording cannot flicker.
+  const control = "inline-flex min-h-10 items-center justify-center rounded-lg border px-3 text-base font-semibold focus-visible:outline-caption-accent disabled:cursor-not-allowed disabled:opacity-50 narrow:text-sm";
+  const secondaryControl = `${control} border-caption-border text-caption-title hover:bg-caption-track`;
+  const primaryControl = `${control} border-caption-progress bg-caption-action text-caption-title`;
 
-      {running && (
-        <>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-200 sm:text-base narrow:mt-1 narrow:text-[0.8125rem] narrow:leading-5">{view.caption}</p>
+  return (
+    <>
+      {/* 640 px and up: a wide panel at the bottom of the screen. Below 640 px the stacked
+          header pushes page content down, so the panel sits at the top, over the header.
+          Each view then scrolls the page so its key content sits in the uncovered part. */}
+      <aside
+        ref={panelRef}
+        aria-label="Guided demo"
+        className="fixed inset-x-6 bottom-6 z-50 mx-auto max-w-5xl rounded-2xl border border-caption-border bg-caption-surface p-5 text-caption-title shadow-2xl narrow:inset-x-2 narrow:top-2 narrow:bottom-auto narrow:max-h-[calc(100svh-1rem)] narrow:overflow-y-auto narrow:p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p className="text-base font-bold uppercase tracking-wider text-caption-accent narrow:text-sm">
+            {running ? `Step ${position.step + 1} of ${STEP_COUNT}` : "SecondServe"}
+            <span className="narrow:hidden"> · guided sample demo</span>
+            {mode === "record" && paused && running && " · Paused"}
+          </p>
+          {showControls && (
+            <div className="flex shrink-0 items-center gap-2">
+              {mode === "manual" && (running || phase === "complete") && (
+                <button
+                  type="button"
+                  className={secondaryControl}
+                  onClick={goBack}
+                  disabled={busy || (running && previousGuidedDemoPosition(position) === null)}
+                >
+                  Back
+                </button>
+              )}
+              {mode === "manual" && running && (
+                <button type="button" className={primaryControl} onClick={goNext} disabled={busy}>
+                  {isLastView ? "Finish" : "Next"}
+                </button>
+              )}
+              <button
+                type="button"
+                className={`${secondaryControl} min-w-10 text-2xl leading-none narrow:text-2xl`}
+                onClick={() => void finishDemo()}
+                disabled={busy}
+                aria-label="Close guided demo and remove its temporary data"
+                title="Close demo"
+              >
+                ×
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div aria-live="polite" aria-atomic="true">
+          <h2 className="mt-1 text-3xl font-bold leading-tight narrow:text-xl">
+            {running ? step.title : phase === "complete" ? "Walkthrough complete" : "Walkthrough stopped"}
+          </h2>
+          {running && <p className="mt-2 text-2xl leading-snug text-caption-text narrow:text-lg">{view.caption}</p>}
+          {phase === "complete" && (
+            <p className="mt-2 text-xl leading-snug text-caption-text narrow:text-base">
+              {mode === "record" ? "Press Esc" : "Close the tour"} to remove only its sample listing and claim and return to Home.
+            </p>
+          )}
+        </div>
+        {phase === "error" && <p className="mt-2 text-lg text-caption-error narrow:text-base" role="alert">{error}</p>}
+
+        {running && (
           <div
-            className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-700 narrow:mt-2"
+            className="mt-3 h-2 overflow-hidden rounded-full bg-caption-track"
             role="progressbar"
             aria-label="Guided demo progress"
             aria-valuemin={0}
@@ -462,51 +518,25 @@ export function GuidedDemo() {
             aria-valuenow={Math.round(progress * 100)}
             aria-valuetext={`Step ${position.step + 1} of ${STEP_COUNT}`}
           >
-            <div className="h-full rounded-full bg-green-400 transition-[width]" style={{ width: `${progress * 100}%` }} />
+            <div className="h-full rounded-full bg-caption-progress" style={{ width: `${progress * 100}%` }} />
           </div>
-          {mode === "record" && paused && (
-            <p className="mt-2 text-sm text-gray-200 narrow:text-xs">
-              Paused. Space starts or resumes, ← and → go back or forward, Esc ends the tour.
-            </p>
-          )}
-        </>
-      )}
-      {phase === "complete" && (
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-200 sm:text-base narrow:mt-1 narrow:text-[0.8125rem] narrow:leading-5">
-          {mode === "record" ? "Press Esc" : "Close the tour"} to remove only its sample listing and claim and return to Home.
-        </p>
-      )}
-      {phase === "error" && <p className="mt-2 text-sm text-red-200" role="alert">{error}</p>}
-
-      {running && step.showsListing && listing && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-700 pt-3 text-sm narrow:mt-2 narrow:pt-2 narrow:text-xs">
-          <span className="font-semibold">{listing.quantityKg} kg · {listing.title}</span>
-          <span className="rounded-full bg-green-900 px-2.5 py-1 text-xs font-bold text-green-100">{listingStatus.replace("_", " ")}</span>
-        </div>
-      )}
-      {(running || phase === "complete") && showControls && (
-        <div className="mt-3 flex flex-wrap gap-2 narrow:mt-2">
-          <button
-            type="button"
-            className="rounded-lg border border-gray-500 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
-            onClick={goBack}
-            disabled={busy || (running && previousGuidedDemoPosition(position) === null)}
-          >
-            Back
-          </button>
-          {running && (
-            <button
-              type="button"
-              className="rounded-lg border border-green-300 bg-green-800 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
-              onClick={goNext}
-              disabled={busy}
-            >
-              {isLastView ? "Finish" : "Next"}
-            </button>
-          )}
-        </div>
-      )}
-    </aside>
+        )}
+        {running && step.showsListing && listing && (
+          <p className="mt-3 border-t border-caption-track pt-3 text-lg text-caption-text narrow:text-sm">
+            <span className="font-semibold text-caption-title">{listing.quantityKg} kg · {listing.title}</span>
+            {" · "}
+            <span className="font-bold text-caption-accent">{listingStatus}</span>
+          </p>
+        )}
+        {running && mode === "record" && paused && (
+          <p className="mt-3 text-base text-caption-text narrow:text-sm">
+            Space starts or resumes, ← and → go back or forward, Esc ends the tour.
+          </p>
+        )}
+      </aside>
+      {/* Room below the page so its last content can scroll clear of the bottom panel. */}
+      <div ref={spacerRef} aria-hidden="true" className="narrow:hidden" />
+    </>
   );
 }
 

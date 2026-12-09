@@ -50,11 +50,18 @@ test("all documented UI text and status color pairings meet WCAG AA normal-text 
     { name: "active nav", foreground: "#030712", background: "#dcfce7" },
     { name: "model warning", foreground: "#78350f", background: "#fffbeb" },
     { name: "supporting text on green surface", foreground: "#475569", background: "#f0fdf4" },
-    { name: "brand mark", foreground: "#ffffff", background: "#166534" }
+    { name: "brand mark", foreground: "#ffffff", background: "#166534" },
+    { name: "tour caption title on the caption panel", foreground: tokens["tour-title"], background: tokens["tour-surface"] },
+    { name: "tour caption text on the caption panel", foreground: tokens["tour-text"], background: tokens["tour-surface"] },
+    { name: "tour step counter on the caption panel", foreground: tokens["tour-accent"], background: tokens["tour-surface"] },
+    { name: "tour error text on the caption panel", foreground: tokens["tour-error"], background: tokens["tour-surface"] },
+    { name: "tour Next button", foreground: tokens["tour-title"], background: tokens["tour-action"] }
   ];
 
-  const missingTokens = ["background", "surface", "ink", "muted", "accent", "info", "warn", "danger", "accent-soft", "info-soft", "warn-soft"]
-    .filter((name) => !tokens[name]);
+  const missingTokens = [
+    "background", "surface", "ink", "muted", "accent", "info", "warn", "danger", "accent-soft", "info-soft", "warn-soft",
+    "tour-surface", "tour-title", "tour-text", "tour-accent", "tour-error", "tour-action"
+  ].filter((name) => !tokens[name]);
   assert.deepEqual(missingTokens, [], "the semantic color tokens must remain explicit hex values");
 
   const failures = pairs

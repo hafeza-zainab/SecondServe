@@ -17,6 +17,16 @@
   --color-warn: #92400e;
   --color-warn-soft: #fef3c7;
   --color-danger: #b91c1c;
+  /* Guided demo caption panel: light text on a near-black panel. */
+  --color-tour-surface: #030712;
+  --color-tour-title: #ffffff;
+  --color-tour-text: #e5e7eb;
+  --color-tour-accent: #86efac;
+  --color-tour-error: #fecaca;
+  --color-tour-action: #166534;
+  --color-tour-border: #6b7280;
+  --color-tour-track: #374151;
+  --color-tour-progress: #4ade80;
   --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -29,6 +39,15 @@
   --color-app-accent-soft: var(--color-accent-soft);
   --color-app-warn-soft: var(--color-warn-soft);
   --color-app-warn: var(--color-warn);
+  --color-caption-surface: var(--color-tour-surface);
+  --color-caption-title: var(--color-tour-title);
+  --color-caption-text: var(--color-tour-text);
+  --color-caption-accent: var(--color-tour-accent);
+  --color-caption-error: var(--color-tour-error);
+  --color-caption-action: var(--color-tour-action);
+  --color-caption-border: var(--color-tour-border);
+  --color-caption-track: var(--color-tour-track);
+  --color-caption-progress: var(--color-tour-progress);
   --font-sans: var(--font-system);
 }
 
