@@ -11,7 +11,7 @@ Research context: a survey of 57 U.S. university foodservice representatives rep
 
 ## Core demo
 
-Click **Run 2-minute guided demo**. It posts a temporary sample listing, claims it as a sample NGO, confirms pickup as the donor, and moves through Listings, My activity, and Dashboard while captions explain the flow. At the end, the red X removes only the tour listing and claim. The dashboard reports sample-data measures including kg picked up, kg claimed but not collected, kg with a final outcome, and rescue rate.
+Click **Start guided demo** for a 7-step captioned walkthrough with Back and Next, or open `/?record=1` for a version that plays by itself in about 2.5 minutes. It posts a temporary sample listing, claims it as a sample NGO, confirms pickup as the donor, and moves through Donate, My activity, Listings, Dashboard, Model, and About while captions explain each step. Closing the tour removes only the tour listing and claim. The dashboard reports sample-data measures including kg picked up, kg claimed but not collected, kg with a final outcome, and rescue rate.
 
 ## What was built and tested
 

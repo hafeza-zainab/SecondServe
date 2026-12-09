@@ -18,7 +18,7 @@ A survey of 57 U.S. university foodservice representatives reported food-donatio
 
 ## Routes
 
-- **Home (`/`)** — project introduction, live sample totals, role shortcuts, and a self-running guided demo that moves through the live Listings, My activity, and Dashboard pages.
+- **Home (`/`)** — project introduction, live sample totals, role shortcuts, and a 7-step guided demo with on-screen captions that moves through the live Donate, My activity, Listings, Dashboard, Model, and About pages.
 - **Donate (`/donate`)** — post a listing as the selected donor, with food type, quantity, pickup window, and location; includes validation and a synthetic claim-likelihood preview.
 - **Listings (`/listings`)** — view open and expired sample listings and synthetic-model estimates; a selected NGO can claim an open listing.
 - **Dashboard (`/dashboard`)** — picked-up, awaiting-pickup, and claimed-but-not-collected kg; kg with a final outcome; rescue rate; estimated meal equivalents; claim rate; median claim time; seven-day pickup totals; participating organizations; and latest claims. The listing owner can confirm pickup here.
@@ -29,7 +29,7 @@ A survey of 57 U.S. university foodservice representatives reported food-donatio
 
 ## Demo mode
 
-The **Run 2-minute guided demo** button runs an eight-scene sample workflow: it posts a temporary canteen listing, switches to a sample NGO to claim it, switches back to the donor to confirm pickup, and shows the updated Dashboard. It takes at least 2 minutes; the captions explain listing details, claim checks, impact metrics, and the synthetic-data limits as the real pages change. The demo listing is named **Guided demo: canteen lunch trays (sample)**. The actions use the selected demo identity and the same role/ownership checks as the normal workflow. At the end, the red **X** removes only that tour listing and its claim and restores the prior acting identity. Reset removes tour data; starting another tour also removes an abandoned tour and any tour data older than 30 minutes, and a per-tour token prevents stale tour controls from acting on its replacement. Closing a tour a second time, or after a reset, does nothing.
+The guided demo is a 7-step sample workflow with on-screen captions: the problem, a donor posting surplus food, an NGO claiming it, the donor confirming pickup and expired listings sorting last, the dashboard, the claim-likelihood model, and how the app was built and tested. It posts a temporary canteen listing, switches to a sample NGO to claim it, and switches back to the donor to confirm pickup. The demo listing is named **Guided demo: canteen lunch trays (sample)**. The actions use the selected demo identity and the same role/ownership checks as the normal workflow. **Start guided demo** on Home opens manual mode, which moves only with **Back** and **Next**; going back does not undo the claim or pickup. Record mode, at `/?record=1`, opens paused on step 1, and after Space advances by itself through 2:30 of captions plus page loading; Space pauses or resumes, the arrow keys go back or forward, and Esc ends the tour. **Reset demo** in the tour restores the sample data for a clean retake. Closing the tour (**×**, or Esc in record mode) removes only that tour listing and its claim and restores the prior acting identity. Reset removes tour data; starting another tour also removes an abandoned tour and any tour data older than 30 minutes, and a per-tour token prevents stale tour controls from acting on its replacement. Closing a tour a second time, or after a reset, does nothing.
 
 The **Use donor view** and **Use NGO view** shortcuts and the acting-as selector let visitors try the sample workflows without creating an account. They are demo identity controls, not authentication. The separate **Reset demo data** button in the footer or on `/about` restores the entire sample dataset and removes user-added rows; it asks for confirmation and has a 30-second per-process cooldown. On the hosted demo, data resets when the server restarts or redeploys, and the first load can take about a minute.
 
@@ -131,5 +131,5 @@ Built solo. Codex and Kiro were used for code generation in small reviewed steps
 
 ## Demo video
 
-The recording run sheet is in [`docs/demo-script.md`](docs/demo-script.md). It follows the guided demo and fits within a 2:30 recording when the host is responsive.
+The recording run sheet is in [`docs/demo-script.md`](docs/demo-script.md). It uses the guided demo's record mode (`/?record=1`), which plays 2:30 of captions plus page loading; local runs took 2:32 to 2:33.
 

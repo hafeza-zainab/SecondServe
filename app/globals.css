@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Phones 400 px wide or less. Used by the guided tour panel. */
+/* Screens narrower than 640 px. Used by the guided tour panel. */
 @custom-variant narrow (@media (width < 40rem));
 
 :root {
