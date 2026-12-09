@@ -39,6 +39,9 @@ export type GuidedDemoStep = {
 };
 
 export type GuidedDemoPosition = { step: number; view: number };
+// Manual mode (the Home button) waits for Back and Next. Record mode (/?record=1)
+// advances on its own using each step's duration and takes keyboard commands.
+export type GuidedDemoMode = "manual" | "record";
 
 function percent(value: number) {
   return `${(value * 100).toFixed(2)}%`;
@@ -176,4 +179,53 @@ export function previousGuidedDemoPosition({ step, view }: GuidedDemoPosition): 
 export function guidedDemoViewDurationMs({ step }: GuidedDemoPosition) {
   const { durationMs, views } = GUIDED_DEMO_STEPS[step];
   return durationMs / views.length;
+}
+
+export const GUIDED_DEMO_TOTAL_MS = GUIDED_DEMO_STEPS.reduce((total, step) => total + step.durationMs, 0);
+
+// Record-mode time spent on the views before this one.
+export function guidedDemoElapsedBeforeMs(position: GuidedDemoPosition) {
+  let elapsed = 0;
+  for (let current: GuidedDemoPosition | null = GUIDED_DEMO_FIRST_POSITION; current; current = nextGuidedDemoPosition(current)) {
+    if (current.step === position.step && current.view === position.view) return elapsed;
+    elapsed += guidedDemoViewDurationMs(current);
+  }
+  throw new Error(`No guided demo view at step ${position.step}, view ${position.view}.`);
+}
+
+// Record mode starts from Home with ?record=1.
+export function isGuidedDemoRecordSearch(search: string) {
+  return new URLSearchParams(search).get("record") === "1";
+}
+
+export type GuidedDemoKeyCommand = "togglePause" | "next" | "previous" | "exit";
+export type GuidedDemoKeyInput = {
+  key: string;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  repeat: boolean;
+  // Where focus is: a form field, a button, or anything else.
+  target: "field" | "button" | "other";
+};
+
+// Space pauses or resumes, the arrows move one view, and Esc exits, in record mode only.
+// Keys typed into a form field, held-down repeats and shortcuts with a modifier are left
+// alone, and Space on a focused button keeps pressing that button.
+export function guidedDemoKeyCommand(mode: GuidedDemoMode, input: GuidedDemoKeyInput): GuidedDemoKeyCommand | null {
+  if (mode !== "record" || input.target === "field" || input.repeat) return null;
+  if (input.altKey || input.ctrlKey || input.metaKey || input.shiftKey) return null;
+  switch (input.key) {
+    case " ":
+      return input.target === "button" ? null : "togglePause";
+    case "ArrowRight":
+      return "next";
+    case "ArrowLeft":
+      return "previous";
+    case "Escape":
+      return "exit";
+    default:
+      return null;
+  }
 }

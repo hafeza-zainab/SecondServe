@@ -14,12 +14,19 @@ import { CLAIMED, OPEN, PICKED_UP } from "../lib/constants";
 import {
   GUIDED_DEMO_FIRST_POSITION,
   GUIDED_DEMO_STEPS,
+  GUIDED_DEMO_TOTAL_MS,
+  guidedDemoElapsedBeforeMs,
+  guidedDemoKeyCommand,
   guidedDemoView,
+  guidedDemoViewDurationMs,
+  isGuidedDemoRecordSearch,
   nextGuidedDemoPosition,
   previousGuidedDemoPosition,
   type GuidedDemoAction,
   type GuidedDemoFocus,
   type GuidedDemoIdentity,
+  type GuidedDemoKeyInput,
+  type GuidedDemoMode,
   type GuidedDemoPosition,
   type GuidedDemoView
 } from "../lib/guided-demo-steps";
@@ -31,7 +38,15 @@ type ListingStatus = typeof OPEN | typeof CLAIMED | typeof PICKED_UP;
 const STEP_COUNT = GUIDED_DEMO_STEPS.length;
 // A cold free host can take a while to render a page; after this the tour shows the step anyway.
 const PAGE_WAIT_MS = 15_000;
+const RECORD_TICK_MS = 250;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function keyTarget(target: EventTarget | null): GuidedDemoKeyInput["target"] {
+  if (!(target instanceof HTMLElement)) return "other";
+  if (target.isContentEditable || target.closest("input, textarea, select")) return "field";
+  if (target.closest("button, [role='button']")) return "button";
+  return "other";
+}
 
 function textOf(element: Element | null | undefined) {
   return element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
@@ -126,8 +141,19 @@ export function GuidedDemo() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [listingStatus, setListingStatus] = useState<ListingStatus>(OPEN);
+  const [mode, setMode] = useState<GuidedDemoMode>("manual");
+  const [paused, setPaused] = useState(false);
+  // Record mode: time spent on the current view so far.
+  const [viewElapsedMs, setViewElapsedMs] = useState(0);
   const panelRef = useRef<HTMLElement>(null);
   const phaseRef = useRef<Phase>("idle");
+  const modeRef = useRef<GuidedDemoMode>("manual");
+  const pausedRef = useRef(false);
+  // Record mode: the view's elapsed time is the time banked before the last pause plus
+  // the time since the clock last started. The clock is not running while paused or
+  // while the next page is loading.
+  const bankedMsRef = useRef(0);
+  const clockStartedAt = useRef<number | null>(null);
   const positionRef = useRef<GuidedDemoPosition>(GUIDED_DEMO_FIRST_POSITION);
   const busyRef = useRef(false);
   const activeListing = useRef<DemoListing | null>(null);
@@ -144,6 +170,40 @@ export function GuidedDemo() {
   function changeStatus(next: ListingStatus) {
     statusRef.current = next;
     setListingStatus(next);
+  }
+
+  function elapsedOnView() {
+    const started = clockStartedAt.current;
+    return bankedMsRef.current + (started === null ? 0 : performance.now() - started);
+  }
+
+  function stopClock() {
+    bankedMsRef.current = elapsedOnView();
+    clockStartedAt.current = null;
+  }
+
+  function startViewClock() {
+    bankedMsRef.current = 0;
+    clockStartedAt.current = pausedRef.current ? null : performance.now();
+    setViewElapsedMs(0);
+  }
+
+  function changePaused(next: boolean) {
+    pausedRef.current = next;
+    setPaused(next);
+  }
+
+  function togglePause() {
+    if (phaseRef.current !== "running") return;
+    if (pausedRef.current) {
+      changePaused(false);
+      // While the next page is still loading, the clock starts once it has been placed.
+      if (!busyRef.current) clockStartedAt.current = performance.now();
+    } else {
+      stopClock();
+      changePaused(true);
+      setViewElapsedMs(bankedMsRef.current);
+    }
   }
 
   function forgetTour() {
@@ -188,6 +248,7 @@ export function GuidedDemo() {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    clockStartedAt.current = null;
     try {
       const identityBefore = identityRef.current;
       const actionsBefore = completedActions.current.size;
@@ -211,6 +272,7 @@ export function GuidedDemo() {
       positionRef.current = target;
       setPosition(target);
       setPlacedView((count) => count + 1);
+      startViewClock();
     } catch {
       changePhase("error");
       setError("The demo stopped before completing. It will try to remove its temporary listing.");
@@ -229,12 +291,19 @@ export function GuidedDemo() {
     }
   }
 
-  function startDemo() {
+  function startDemo(nextMode: GuidedDemoMode) {
     // As before, a new start is ignored only while a tour is running; it replaces a
     // stopped or completed one (its listing is removed when the new one is posted).
     if (phaseRef.current === "running" || busyRef.current) return;
     forgetTour();
     setError("");
+    modeRef.current = nextMode;
+    setMode(nextMode);
+    // Record mode opens paused on step 1, so the screen recorder can be started first.
+    changePaused(nextMode === "record");
+    bankedMsRef.current = 0;
+    clockStartedAt.current = null;
+    setViewElapsedMs(0);
     positionRef.current = GUIDED_DEMO_FIRST_POSITION;
     setPosition(GUIDED_DEMO_FIRST_POSITION);
     changePhase("running");
@@ -244,14 +313,20 @@ export function GuidedDemo() {
   function goNext() {
     if (phaseRef.current !== "running" || busyRef.current) return;
     const next = nextGuidedDemoPosition(positionRef.current);
-    if (next) void goTo(next);
-    else changePhase("complete");
+    if (next) {
+      void goTo(next);
+    } else {
+      clockStartedAt.current = null;
+      changePhase("complete");
+    }
   }
 
   function goBack() {
     if (busyRef.current) return;
     if (phaseRef.current === "complete") {
+      // The last view is still on screen; show it again for its full time.
       changePhase("running");
+      startViewClock();
       return;
     }
     const previous = previousGuidedDemoPosition(positionRef.current);
@@ -282,12 +357,53 @@ export function GuidedDemo() {
 
   const startDemoRef = useRef(startDemo);
   startDemoRef.current = startDemo;
+  const keyCommandRef = useRef((_event: KeyboardEvent) => {});
+  keyCommandRef.current = (event: KeyboardEvent) => {
+    const command = guidedDemoKeyCommand(modeRef.current, {
+      key: event.key,
+      altKey: event.altKey,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      shiftKey: event.shiftKey,
+      repeat: event.repeat,
+      target: keyTarget(event.target)
+    });
+    if (!command) return;
+    event.preventDefault();
+    if (command === "togglePause") togglePause();
+    else if (command === "next") goNext();
+    else if (command === "previous") goBack();
+    else void finishDemo();
+  };
+  const tickRef = useRef(() => {});
+  tickRef.current = () => {
+    if (clockStartedAt.current === null) return;
+    const elapsed = elapsedOnView();
+    setViewElapsedMs(elapsed);
+    if (elapsed >= guidedDemoViewDurationMs(positionRef.current)) goNext();
+  };
 
   useEffect(() => {
-    const start = () => startDemoRef.current();
+    const start = () => startDemoRef.current("manual");
     window.addEventListener("secondserve:start-guided-demo", start);
+    // Record mode: open Home with ?record=1.
+    if (window.location.pathname === "/" && isGuidedDemoRecordSearch(window.location.search)) {
+      startDemoRef.current("record");
+    }
     return () => window.removeEventListener("secondserve:start-guided-demo", start);
   }, []);
+
+  const recording = mode === "record" && phase !== "idle";
+  useEffect(() => {
+    if (!recording) return;
+    const onKeyDown = (event: KeyboardEvent) => keyCommandRef.current(event);
+    window.addEventListener("keydown", onKeyDown);
+    const timer = window.setInterval(() => tickRef.current(), RECORD_TICK_MS);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.clearInterval(timer);
+    };
+  }, [recording]);
 
   // Runs after the new caption has rendered, so the panel's final size is known.
   useLayoutEffect(() => {
@@ -303,6 +419,11 @@ export function GuidedDemo() {
   const view = step.views[position.view];
   const running = phase === "running";
   const isLastView = nextGuidedDemoPosition(position) === null;
+  // Record mode shows only the captions while it plays; controls appear when paused.
+  const showControls = mode === "manual" || paused || !running;
+  const progress = mode === "record"
+    ? (guidedDemoElapsedBeforeMs(position) + Math.min(viewElapsedMs, guidedDemoViewDurationMs(position))) / GUIDED_DEMO_TOTAL_MS
+    : (position.step + 1) / STEP_COUNT;
 
   return (
     // Below 640 px the stacked header pushes page content to the lower part of the
@@ -315,29 +436,44 @@ export function GuidedDemo() {
             {running ? `Step ${position.step + 1} of ${STEP_COUNT} · ${step.title}` : phase === "complete" ? "Walkthrough complete" : "Walkthrough stopped"}
           </h2>
         </div>
-        <button
-          type="button"
-          className="grid size-10 shrink-0 place-items-center rounded-full border border-red-400 bg-red-950 text-2xl font-bold leading-none text-red-100 hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50"
-          onClick={() => void finishDemo()}
-          disabled={busy}
-          aria-label="Close guided demo and remove its temporary data"
-          title="Close demo"
-        >
-          ×
-        </button>
+        {showControls && (
+          <button
+            type="button"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-red-400 bg-red-950 text-2xl font-bold leading-none text-red-100 hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50"
+            onClick={() => void finishDemo()}
+            disabled={busy}
+            aria-label="Close guided demo and remove its temporary data"
+            title="Close demo"
+          >
+            ×
+          </button>
+        )}
       </div>
 
       {running && (
         <>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-200 sm:text-base narrow:mt-1 narrow:text-[0.8125rem] narrow:leading-5">{view.caption}</p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-700 narrow:mt-2" role="progressbar" aria-label="Guided demo progress" aria-valuemin={1} aria-valuemax={STEP_COUNT} aria-valuenow={position.step + 1}>
-            <div className="h-full rounded-full bg-green-400 transition-[width]" style={{ width: `${((position.step + 1) / STEP_COUNT) * 100}%` }} />
+          <div
+            className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-700 narrow:mt-2"
+            role="progressbar"
+            aria-label="Guided demo progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+            aria-valuetext={`Step ${position.step + 1} of ${STEP_COUNT}`}
+          >
+            <div className="h-full rounded-full bg-green-400 transition-[width]" style={{ width: `${progress * 100}%` }} />
           </div>
+          {mode === "record" && paused && (
+            <p className="mt-2 text-sm text-gray-200 narrow:text-xs">
+              Paused. Space starts or resumes, ← and → go back or forward, Esc ends the tour.
+            </p>
+          )}
         </>
       )}
       {phase === "complete" && (
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-200 sm:text-base narrow:mt-1 narrow:text-[0.8125rem] narrow:leading-5">
-          Close the tour to remove only its sample listing and claim and return to Home.
+          {mode === "record" ? "Press Esc" : "Close the tour"} to remove only its sample listing and claim and return to Home.
         </p>
       )}
       {phase === "error" && <p className="mt-2 text-sm text-red-200" role="alert">{error}</p>}
@@ -348,7 +484,7 @@ export function GuidedDemo() {
           <span className="rounded-full bg-green-900 px-2.5 py-1 text-xs font-bold text-green-100">{listingStatus.replace("_", " ")}</span>
         </div>
       )}
-      {(running || phase === "complete") && (
+      {(running || phase === "complete") && showControls && (
         <div className="mt-3 flex flex-wrap gap-2 narrow:mt-2">
           <button
             type="button"
