@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   claimGuidedDemoAction,
   cleanUpGuidedDemoAction,
@@ -11,219 +11,364 @@ import {
   switchGuidedDemoToNgoAction
 } from "../app/actions/guided-demo";
 import { CLAIMED, OPEN, PICKED_UP } from "../lib/constants";
+import {
+  GUIDED_DEMO_FIRST_POSITION,
+  GUIDED_DEMO_STEPS,
+  guidedDemoView,
+  nextGuidedDemoPosition,
+  previousGuidedDemoPosition,
+  type GuidedDemoAction,
+  type GuidedDemoFocus,
+  type GuidedDemoIdentity,
+  type GuidedDemoPosition,
+  type GuidedDemoView
+} from "../lib/guided-demo-steps";
 
 type DemoListing = Awaited<ReturnType<typeof startGuidedDemoAction>>;
-type Phase = "idle" | "posting" | "listingDetails" | "claiming" | "claimRecord" | "pickup" | "impact" | "metricDefinitions" | "limits" | "complete" | "error";
+type Phase = "idle" | "running" | "complete" | "error";
 type ListingStatus = typeof OPEN | typeof CLAIMED | typeof PICKED_UP;
 
-const narration: Record<Exclude<Phase, "idle" | "complete" | "error">, { step: number; title: string; copy: string }> = {
-  posting: {
-    step: 1,
-    title: "A donor shares surplus food",
-    copy: "The sample donor posts 12.5 kg of cooked meals with a pickup location and a one-hour pickup window. This is a real temporary listing, so the listing card on this page is coming from the database."
-  },
-  listingDetails: {
-    step: 2,
-    title: "The listing gives the NGO useful details",
-    copy: "Food type, quantity, donor, location and pickup deadline help an NGO decide whether it can collect the food. The likelihood bar is only an estimate from a model trained on synthetic data."
-  },
-  claiming: {
-    step: 3,
-    title: "An NGO accepts the listing",
-    copy: "The tour switches to a sample NGO and claims this open listing. The server checks that the organization has the NGO role and that the listing is still open and within its pickup window."
-  },
-  claimRecord: {
-    step: 4,
-    title: "The claim is recorded",
-    copy: "My activity now shows the NGO’s claim and the listing’s CLAIMED status. Each listing can have only one claim, which prevents two organizations from claiming the same food."
-  },
-  pickup: {
-    step: 5,
-    title: "The donor confirms pickup",
-    copy: "The tour switches back to the donor that owns this listing. That donor confirms collection, and the database records both PICKED_UP and the pickup time."
-  },
-  impact: {
-    step: 6,
-    title: "Picked-up kilograms update",
-    copy: "The dashboard’s kg picked up figure now includes this listing’s 12.5 kg. This is a demonstration of how the app calculates sample-data totals, not a report of real food rescued."
-  },
-  metricDefinitions: {
-    step: 7,
-    title: "The other figures have different meanings",
-    copy: "Rescue rate compares picked-up kilograms with listings that reached a final outcome. Meals equivalent is a labelled estimate based on an assumption; it is not measured."
-  },
-  limits: {
-    step: 8,
-    title: "What this demo does and does not show",
-    copy: "All organizations and records here are sample data. The predictor uses synthetic data and makes no real-world accuracy claim. The tour keeps its temporary listing only until you finish and remove it."
-  }
-};
-
+const STEP_COUNT = GUIDED_DEMO_STEPS.length;
+// A cold free host can take a while to render a page; after this the tour shows the step anyway.
+const PAGE_WAIT_MS = 15_000;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SCENE_DURATION_MS = 16_000;
-const SCENE_COUNT = 8;
+
+function textOf(element: Element | null | undefined) {
+  return element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+}
+
+function present(elements: (Element | null | undefined)[]) {
+  return elements.filter((element): element is Element => Boolean(element));
+}
+
+function findListingCard(title: string) {
+  return [...document.querySelectorAll("main li")].find((item) => textOf(item.querySelector("h2")) === title) ?? null;
+}
+
+// The page is ready when it has replaced the loading screen with the view's heading,
+// and a tour listing card (where the view shows one) has the expected status.
+function isViewReady(view: GuidedDemoView, listing: DemoListing | null, status: ListingStatus) {
+  if (window.location.pathname !== view.path) return false;
+  const main = document.querySelector("main");
+  if (!main || main.getAttribute("aria-busy") === "true") return false;
+  if (textOf(main.querySelector("h1")) !== view.heading) return false;
+  if (view.focus === "tourListing" && listing) {
+    return textOf(findListingCard(listing.title)?.querySelector(".status-badge")) === status;
+  }
+  return true;
+}
+
+// The page elements each view keeps clear of the caption panel, most important first.
+function focusElements(focus: GuidedDemoFocus, listing: DemoListing | null): Element[] {
+  const main = document.querySelector("main");
+  if (!main) return [];
+  const withText = (selector: string, text: string) =>
+    [...main.querySelectorAll(selector)].filter((element) => textOf(element) === text);
+  switch (focus) {
+    case "homeIntro": {
+      const heading = main.querySelector("h1");
+      return present([heading, heading?.nextElementSibling]);
+    }
+    case "donateForm":
+      return present([
+        main.querySelector("h1"),
+        [...main.querySelectorAll("form p")].find((paragraph) => textOf(paragraph).startsWith("Posting as")),
+        main.querySelector('input[name="title"]')
+      ]);
+    case "tourListing": {
+      const card = listing ? findListingCard(listing.title) : null;
+      return present([card?.querySelector("h2"), card?.querySelector(".status-badge")]);
+    }
+    case "expiredListings":
+      return [...main.querySelectorAll("li")]
+        .filter((item) => item.querySelector(".status-expired"))
+        .flatMap((item) => present([item.querySelector("h2"), ...item.querySelectorAll(".status-badge")]));
+    case "impactFigures":
+      return ["kg picked up", "kg claimed, awaiting pickup"]
+        .flatMap((label) => withText("article h2", label).map((heading) => heading.closest("article") ?? heading));
+    case "modelScores":
+      return [
+        ...["Held-out accuracy", "Majority-class baseline"]
+          .flatMap((label) => withText("article h3", label).map((heading) => heading.closest("article") ?? heading)),
+        ...withText("p", "synthetic data; no real-world accuracy claim")
+      ];
+    case "aiDisclosure":
+      return withText("section h2", "AI disclosure").map((heading) => heading.closest("section") ?? heading);
+  }
+}
+
+// Scrolls so the focus elements sit in the part of the screen the panel does not cover.
+// If they cannot all fit, the first (most important) one is placed at the top of that area.
+function placeFocusClearOfPanel(elements: Element[], panel: HTMLElement | null) {
+  window.scrollTo({ top: 0, behavior: "instant" });
+  if (elements.length === 0 || !panel) return;
+  const margin = 16;
+  const panelBox = panel.getBoundingClientRect();
+  const panelAtTop = panelBox.top < window.innerHeight / 2;
+  const clearTop = panelAtTop ? panelBox.bottom + margin : margin;
+  const clearBottom = panelAtTop ? window.innerHeight - margin : panelBox.top - margin;
+  const boxes = elements.map((element) => element.getBoundingClientRect());
+  const top = Math.min(...boxes.map((box) => box.top));
+  const bottom = Math.max(...boxes.map((box) => box.bottom));
+  const offset = bottom - top > clearBottom - clearTop || top < clearTop
+    ? top - clearTop
+    : Math.max(0, bottom - clearBottom);
+  if (offset > 0) window.scrollTo({ top: window.scrollY + offset, behavior: "instant" });
+}
 
 export function GuidedDemo() {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
+  const [position, setPosition] = useState<GuidedDemoPosition>(GUIDED_DEMO_FIRST_POSITION);
+  // Bumped once each view's page has loaded, so the panel and page are placed together.
+  const [placedView, setPlacedView] = useState(0);
   const [listing, setListing] = useState<DemoListing | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [listingStatus, setListingStatus] = useState<ListingStatus>(OPEN);
+  const panelRef = useRef<HTMLElement>(null);
+  const phaseRef = useRef<Phase>("idle");
+  const positionRef = useRef<GuidedDemoPosition>(GUIDED_DEMO_FIRST_POSITION);
+  const busyRef = useRef(false);
   const activeListing = useRef<DemoListing | null>(null);
   const activeRunToken = useRef<string | null>(null);
+  const statusRef = useRef<ListingStatus>(OPEN);
+  const identityRef = useRef<GuidedDemoIdentity | null>(null);
+  const completedActions = useRef(new Set<GuidedDemoAction>());
 
-  async function runDemo() {
-    if (busy) return;
-    setBusy(true);
-    setPhase("posting");
-    setError("");
-    setListing(null);
+  function changePhase(next: Phase) {
+    phaseRef.current = next;
+    setPhase(next);
+  }
+
+  function changeStatus(next: ListingStatus) {
+    statusRef.current = next;
+    setListingStatus(next);
+  }
+
+  function forgetTour() {
     activeListing.current = null;
-    setListingStatus(OPEN);
     activeRunToken.current = null;
+    identityRef.current = null;
+    completedActions.current.clear();
+    setListing(null);
+    changeStatus(OPEN);
+  }
 
-    try {
+  async function ensureIdentity(identity: GuidedDemoIdentity | null) {
+    const runToken = activeRunToken.current;
+    if (!identity || !runToken || identityRef.current === identity) return;
+    if (identity === "ngo") await switchGuidedDemoToNgoAction(runToken);
+    else await switchGuidedDemoToDonorAction(runToken);
+    identityRef.current = identity;
+  }
+
+  async function runAction(action: GuidedDemoAction) {
+    if (action === "post") {
       const created = await startGuidedDemoAction();
       activeListing.current = created;
       activeRunToken.current = created.runToken;
+      identityRef.current = "donor";
       setListing(created);
-      router.push("/listings");
-      await wait(SCENE_DURATION_MS);
+      changeStatus(OPEN);
+      return;
+    }
+    const runToken = activeRunToken.current;
+    if (!runToken) throw new Error("The guided demo listing has not been posted.");
+    if (action === "claim") {
+      await claimGuidedDemoAction(runToken);
+      changeStatus(CLAIMED);
+    } else {
+      await pickUpGuidedDemoAction(runToken);
+      changeStatus(PICKED_UP);
+    }
+  }
 
-      setPhase("listingDetails");
-      await wait(SCENE_DURATION_MS);
-
-      setPhase("claiming");
-      await switchGuidedDemoToNgoAction(created.runToken);
-      await claimGuidedDemoAction(created.runToken);
-      setListingStatus(CLAIMED);
-      router.push("/my");
-      await wait(SCENE_DURATION_MS);
-
-      setPhase("claimRecord");
-      await wait(SCENE_DURATION_MS);
-
-      setPhase("pickup");
-      await switchGuidedDemoToDonorAction(created.runToken);
-      await pickUpGuidedDemoAction(created.runToken);
-      setListingStatus(PICKED_UP);
-      router.refresh();
-      await wait(SCENE_DURATION_MS);
-
-      setPhase("impact");
-      router.push("/dashboard");
-      await wait(SCENE_DURATION_MS);
-
-      setPhase("metricDefinitions");
-      await wait(SCENE_DURATION_MS);
-
-      setPhase("limits");
-      await wait(SCENE_DURATION_MS);
-      setPhase("complete");
+  async function goTo(target: GuidedDemoPosition) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const identityBefore = identityRef.current;
+      const actionsBefore = completedActions.current.size;
+      // Post, claim and pickup each run once, in order, the first time the tour reaches them.
+      for (const step of GUIDED_DEMO_STEPS.slice(0, target.step + 1)) {
+        if (step.action && !completedActions.current.has(step.action)) {
+          await ensureIdentity(step.identity);
+          await runAction(step.action);
+          completedActions.current.add(step.action);
+        }
+      }
+      await ensureIdentity(GUIDED_DEMO_STEPS[target.step].identity);
+      const view = guidedDemoView(target);
+      const changed = identityRef.current !== identityBefore || completedActions.current.size !== actionsBefore;
+      if (window.location.pathname !== view.path) router.push(view.path, { scroll: false });
+      else if (changed) router.refresh();
+      const deadline = Date.now() + PAGE_WAIT_MS;
+      while (!isViewReady(view, activeListing.current, statusRef.current) && Date.now() < deadline) {
+        await wait(50);
+      }
+      positionRef.current = target;
+      setPosition(target);
+      setPlacedView((count) => count + 1);
     } catch {
-      setPhase("error");
+      changePhase("error");
       setError("The demo stopped before completing. It will try to remove its temporary listing.");
-      if (activeListing.current) {
+      if (activeRunToken.current) {
         try {
-          if (activeRunToken.current) await cleanUpGuidedDemoAction(activeRunToken.current);
-          activeListing.current = null;
-          activeRunToken.current = null;
+          await cleanUpGuidedDemoAction(activeRunToken.current);
+          forgetTour();
           router.push("/");
         } catch {
           setError("Automatic cleanup failed. The demo listing may still be present; Reset demo data also removes all user-added rows.");
         }
       }
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
+  }
+
+  function startDemo() {
+    // As before, a new start is ignored only while a tour is running; it replaces a
+    // stopped or completed one (its listing is removed when the new one is posted).
+    if (phaseRef.current === "running" || busyRef.current) return;
+    forgetTour();
+    setError("");
+    positionRef.current = GUIDED_DEMO_FIRST_POSITION;
+    setPosition(GUIDED_DEMO_FIRST_POSITION);
+    changePhase("running");
+    void goTo(GUIDED_DEMO_FIRST_POSITION);
+  }
+
+  function goNext() {
+    if (phaseRef.current !== "running" || busyRef.current) return;
+    const next = nextGuidedDemoPosition(positionRef.current);
+    if (next) void goTo(next);
+    else changePhase("complete");
+  }
+
+  function goBack() {
+    if (busyRef.current) return;
+    if (phaseRef.current === "complete") {
+      changePhase("running");
+      return;
+    }
+    const previous = previousGuidedDemoPosition(positionRef.current);
+    if (phaseRef.current === "running" && previous) void goTo(previous);
   }
 
   async function finishDemo() {
-    const current = activeListing.current;
+    if (busyRef.current) return;
     const runToken = activeRunToken.current;
-    if (!current || !runToken || busy) return;
+    busyRef.current = true;
     setBusy(true);
     try {
-      await cleanUpGuidedDemoAction(runToken);
-      activeListing.current = null;
-      activeRunToken.current = null;
-      setPhase("idle");
-      router.push("/");
+      if (runToken) {
+        await cleanUpGuidedDemoAction(runToken);
+        router.push("/");
+      }
+      forgetTour();
+      setError("");
+      changePhase("idle");
     } catch {
       setError("Could not remove the tour listing. Reset demo data also removes all user-added rows.");
-      setPhase("error");
+      changePhase("error");
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
 
-  const runDemoRef = useRef(runDemo);
-  runDemoRef.current = runDemo;
+  const startDemoRef = useRef(startDemo);
+  startDemoRef.current = startDemo;
 
   useEffect(() => {
-    const start = () => void runDemoRef.current();
+    const start = () => startDemoRef.current();
     window.addEventListener("secondserve:start-guided-demo", start);
     return () => window.removeEventListener("secondserve:start-guided-demo", start);
   }, []);
 
+  // Runs after the new caption has rendered, so the panel's final size is known.
+  useLayoutEffect(() => {
+    if (placedView === 0 || phaseRef.current !== "running") return;
+    placeFocusClearOfPanel(
+      focusElements(guidedDemoView(positionRef.current).focus, activeListing.current),
+      panelRef.current
+    );
+  }, [placedView]);
+
   if (phase === "idle") return null;
-  const current = phase !== "complete" && phase !== "error" ? narration[phase] : null;
-  const status = listing ? listingStatus : null;
+  const step = GUIDED_DEMO_STEPS[position.step];
+  const view = step.views[position.view];
+  const running = phase === "running";
+  const isLastView = nextGuidedDemoPosition(position) === null;
 
   return (
-    // At 400 px or less the stacked header pushes page content to the lower part of the
+    // Below 640 px the stacked header pushes page content to the lower part of the
     // screen, so the compact panel sits at the top, where it covers only the header.
-    <aside className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-2xl border border-gray-700 bg-gray-950 p-4 text-white shadow-2xl sm:inset-x-6 sm:bottom-6 sm:p-5 narrow:inset-x-2 narrow:top-2 narrow:bottom-auto narrow:max-h-[30svh] narrow:overflow-y-auto narrow:p-3" aria-live="polite" aria-atomic="true">
+    <aside ref={panelRef} aria-label="Guided demo" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-2xl border border-gray-700 bg-gray-950 p-4 text-white shadow-2xl sm:inset-x-6 sm:bottom-6 sm:p-5 narrow:inset-x-2 narrow:top-2 narrow:bottom-auto narrow:max-h-[30svh] narrow:overflow-y-auto narrow:p-3" aria-live="polite" aria-atomic="true">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-widest text-green-300">SecondServe · guided sample demo</p>
           <h2 className="mt-1 text-lg font-bold sm:text-xl narrow:text-base">
-          {current ? `Step ${current.step} of ${SCENE_COUNT} · ${current.title}` : phase === "complete" ? "Walkthrough complete" : "Walkthrough stopped"}
+            {running ? `Step ${position.step + 1} of ${STEP_COUNT} · ${step.title}` : phase === "complete" ? "Walkthrough complete" : "Walkthrough stopped"}
           </h2>
         </div>
-        {(phase === "complete" || phase === "error") && (
-          <button
-            type="button"
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-red-400 bg-red-950 text-2xl font-bold leading-none text-red-100 hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50"
-            onClick={() => {
-              if (activeListing.current) void finishDemo();
-              else { setPhase("idle"); setError(""); }
-            }}
-            disabled={busy}
-            aria-label="Close guided demo and remove its temporary data"
-            title="Close demo"
-          >
-            ×
-          </button>
-        )}
+        <button
+          type="button"
+          className="grid size-10 shrink-0 place-items-center rounded-full border border-red-400 bg-red-950 text-2xl font-bold leading-none text-red-100 hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50"
+          onClick={() => void finishDemo()}
+          disabled={busy}
+          aria-label="Close guided demo and remove its temporary data"
+          title="Close demo"
+        >
+          ×
+        </button>
       </div>
 
-      {current && (
+      {running && (
         <>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-200 sm:text-base narrow:mt-1 narrow:text-[0.8125rem] narrow:leading-5">{current.copy}</p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-700 narrow:mt-2" role="progressbar" aria-label="Guided demo progress" aria-valuemin={1} aria-valuemax={SCENE_COUNT} aria-valuenow={current.step}>
-            <div className="h-full rounded-full bg-green-400 transition-[width]" style={{ width: `${(current.step / SCENE_COUNT) * 100}%` }} />
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-200 sm:text-base narrow:mt-1 narrow:text-[0.8125rem] narrow:leading-5">{view.caption}</p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-700 narrow:mt-2" role="progressbar" aria-label="Guided demo progress" aria-valuemin={1} aria-valuemax={STEP_COUNT} aria-valuenow={position.step + 1}>
+            <div className="h-full rounded-full bg-green-400 transition-[width]" style={{ width: `${((position.step + 1) / STEP_COUNT) * 100}%` }} />
           </div>
         </>
       )}
-      {phase === "complete" && listing && (
+      {phase === "complete" && (
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-200 sm:text-base narrow:mt-1 narrow:text-[0.8125rem] narrow:leading-5">
-          {listing.quantityKg} kg is shown on the dashboard. Record this result, then finish to remove only this tour listing and its claim.
+          Close the tour to remove only its sample listing and claim and return to Home.
         </p>
       )}
       {phase === "error" && <p className="mt-2 text-sm text-red-200" role="alert">{error}</p>}
 
-      {listing && status && (
+      {running && step.showsListing && listing && (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-700 pt-3 text-sm narrow:mt-2 narrow:pt-2 narrow:text-xs">
           <span className="font-semibold">{listing.quantityKg} kg · {listing.title}</span>
-          <span className="rounded-full bg-green-900 px-2.5 py-1 text-xs font-bold text-green-100">{status.replace("_", " ")}</span>
+          <span className="rounded-full bg-green-900 px-2.5 py-1 text-xs font-bold text-green-100">{listingStatus.replace("_", " ")}</span>
         </div>
       )}
-      {phase === "complete" && (
-        <a className="mt-2 inline-block text-sm font-semibold text-green-300 underline underline-offset-2" href="/dashboard">
-          Dashboard is open behind this caption panel
-        </a>
+      {(running || phase === "complete") && (
+        <div className="mt-3 flex flex-wrap gap-2 narrow:mt-2">
+          <button
+            type="button"
+            className="rounded-lg border border-gray-500 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
+            onClick={goBack}
+            disabled={busy || (running && previousGuidedDemoPosition(position) === null)}
+          >
+            Back
+          </button>
+          {running && (
+            <button
+              type="button"
+              className="rounded-lg border border-green-300 bg-green-800 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+              onClick={goNext}
+              disabled={busy}
+            >
+              {isLastView ? "Finish" : "Next"}
+            </button>
+          )}
+        </div>
       )}
     </aside>
   );
@@ -236,7 +381,7 @@ export function GuidedDemoButton() {
       className="button-primary"
       onClick={() => window.dispatchEvent(new Event("secondserve:start-guided-demo"))}
     >
-      Run 2-minute guided demo
+      Start guided demo
     </button>
   );
 }
