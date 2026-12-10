@@ -10,3 +10,6 @@ generated/prisma/
 AGENTS.md
 *.pdf
 *.docx
+# Voice-over source recordings; only the converted copies in public/audio/tour/ are tracked.
+demo video/
+*.mp4
