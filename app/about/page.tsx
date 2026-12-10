@@ -8,6 +8,7 @@ export default function AboutPage() {
         <p className="mb-2 text-sm font-bold uppercase tracking-[0.14em] text-green-800">Project notes</p>
         <h1 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">About SecondServe</h1>
         <p className="text-lg leading-8 text-muted">A sample workflow for coordinating surplus food, claims, and pickup confirmation.</p>
+        <p className="mt-4"><a className="font-medium text-green-800 underline" href="/whats-new">What’s new in SecondServe</a></p>
       </header>
       <div className="grid gap-5">
       <section className="surface-card p-5 sm:p-7">
