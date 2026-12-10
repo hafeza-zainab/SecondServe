@@ -21,6 +21,8 @@ The captions explain each step on screen, so the recording needs no live present
 
 Keys work only in record mode: **Space** pauses or resumes, **→** and **←** go forward or back one view, and **Esc** ends the tour at any point. Keys are ignored while a form field has focus, and Space on a focused button presses that button.
 
+Audio narration starts after the tour receives a user action. Use **Mute** or **Unmute** in the panel header; muted or unavailable clips do not change the target timing.
+
 ## Retakes
 
 - Press **Space** to pause. The panel then shows **Reset demo** and **×**.

@@ -5,6 +5,8 @@ import {
   GUIDED_DEMO_FIRST_POSITION,
   GUIDED_DEMO_STEPS,
   GUIDED_DEMO_TOTAL_MS,
+  effectiveGuidedDemoDurationMs,
+  guidedDemoAudioKeyEffect,
   guidedDemoElapsedBeforeMs,
   guidedDemoKeyCommand,
   guidedDemoViewDurationMs,
@@ -79,6 +81,33 @@ test("guided demo durations match each step's target and total between 140 and 1
     elapsed += guidedDemoViewDurationMs(position);
   }
   assert.equal(elapsed, GUIDED_DEMO_TOTAL_MS);
+});
+
+test("effective audio duration extends long clips and keeps shorter, muted, or missing clips on target", () => {
+  assert.equal(effectiveGuidedDemoDurationMs(10_000, 12_000, true), 13_000);
+  assert.equal(effectiveGuidedDemoDurationMs(10_000, 6_000, true), 10_000);
+  assert.equal(effectiveGuidedDemoDurationMs(10_000, 12_000, false), 10_000);
+  assert.equal(effectiveGuidedDemoDurationMs(10_000, null, true), 10_000);
+});
+
+test("record-mode keys pause audio with Space and stop the previous clip on navigation or exit", () => {
+  const key = (name: string): GuidedDemoKeyInput => ({
+    key: name,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    repeat: false,
+    target: "other"
+  });
+  const space = guidedDemoKeyCommand("record", key(" "));
+  assert.equal(space, "togglePause");
+  if (space) assert.equal(guidedDemoAudioKeyEffect(space), "toggle-pause");
+  for (const [name, expected] of [["ArrowRight", "next"], ["ArrowLeft", "previous"], ["Escape", "exit"]] as const) {
+    const command = guidedDemoKeyCommand("record", key(name));
+    assert.equal(command, expected);
+    if (command) assert.equal(guidedDemoAudioKeyEffect(command), "stop");
+  }
 });
 
 test("record mode maps Space, the arrows and Esc, and ignores keys in manual mode or form fields", () => {
