@@ -220,7 +220,9 @@ export function GuidedDemo() {
     currentAudioClipRef.current = clip;
     audio.src = `/audio/tour/${clip}.mp3`;
     audio.muted = false;
-    audio.play().catch(() => {
+    audio.play().catch((error: unknown) => {
+      if ((error as { name?: unknown } | null)?.name === "AbortError") return;
+      if (audioRef.current !== audio || currentAudioClipRef.current !== clip) return;
       audioFailedRef.current = true;
       audioClipDurationMsRef.current = null;
       currentAudioClipRef.current = null;
@@ -234,8 +236,11 @@ export function GuidedDemo() {
 
   function resumeAudio() {
     const audio = audioRef.current;
-    if (!audio || !currentAudioClipRef.current || mutedRef.current || audioFailedRef.current) return;
-    audio.play().catch(() => {
+    const clip = currentAudioClipRef.current;
+    if (!audio || !clip || mutedRef.current || audioFailedRef.current) return;
+    audio.play().catch((error: unknown) => {
+      if ((error as { name?: unknown } | null)?.name === "AbortError") return;
+      if (audioRef.current !== audio || currentAudioClipRef.current !== clip) return;
       audioFailedRef.current = true;
       audioClipDurationMsRef.current = null;
       currentAudioClipRef.current = null;
