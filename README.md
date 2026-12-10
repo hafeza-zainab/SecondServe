@@ -121,7 +121,7 @@ npm run dev
 
 Built solo. Codex and Kiro were used for code generation in small reviewed steps; Claude was used for code review and drafting documentation. I reviewed and tested the result.
 
-[Z to confirm: any other AI tool used?]
+AI tools used: Codex, Kiro and Claude. All code was reviewed and tested by me.
 
 ## What's next
 

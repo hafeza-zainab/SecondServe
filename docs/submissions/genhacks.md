@@ -9,7 +9,7 @@ Research grounding is qualified: a survey of 57 U.S. university foodservice repr
 
 Built solo. Codex and Kiro were used for code generation in small reviewed steps; Claude was used for code review and drafting documentation. I reviewed and tested the result. The current repository has 25 pure tests and 37 isolated database tests.
 
-[Z to confirm: any other AI tool used?]
+AI tools used: Codex, Kiro and Claude. All code was reviewed and tested by me.
 
 **Track:** [TODO: choose track]  
 **Demo video:** [TODO: demo video link]  
