@@ -181,6 +181,20 @@ export function guidedDemoViewDurationMs({ step }: GuidedDemoPosition) {
   return durationMs / views.length;
 }
 
+// Audio may extend a view when its clip is longer than the target. Missing or
+// muted audio leaves the target unchanged.
+export function effectiveGuidedDemoDurationMs(targetMs: number, clipDurationMs: number | null, audioEnabled: boolean) {
+  return audioEnabled && clipDurationMs !== null
+    ? Math.max(targetMs, clipDurationMs + 1_000)
+    : targetMs;
+}
+
+export type GuidedDemoAudioKeyEffect = "toggle-pause" | "stop";
+
+export function guidedDemoAudioKeyEffect(command: GuidedDemoKeyCommand): GuidedDemoAudioKeyEffect {
+  return command === "togglePause" ? "toggle-pause" : "stop";
+}
+
 export const GUIDED_DEMO_TOTAL_MS = GUIDED_DEMO_STEPS.reduce((total, step) => total + step.durationMs, 0);
 
 // Record-mode time spent on the views before this one.

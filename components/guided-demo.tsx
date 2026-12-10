@@ -17,7 +17,9 @@ import {
   GUIDED_DEMO_FIRST_POSITION,
   GUIDED_DEMO_STEPS,
   GUIDED_DEMO_TOTAL_MS,
+  effectiveGuidedDemoDurationMs,
   guidedDemoElapsedBeforeMs,
+  guidedDemoAudioKeyEffect,
   guidedDemoKeyCommand,
   guidedDemoView,
   guidedDemoViewDurationMs,
@@ -42,6 +44,12 @@ const STEP_COUNT = GUIDED_DEMO_STEPS.length;
 const PAGE_WAIT_MS = 15_000;
 const RECORD_TICK_MS = 250;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function audioPath(position: GuidedDemoPosition) {
+  const step = GUIDED_DEMO_STEPS[position.step];
+  if (step.id === "pickup") return position.view === 0 ? "step-4" : "step-4b";
+  return `step-${position.step + 1}`;
+}
 
 function keyTarget(target: EventTarget | null): GuidedDemoKeyInput["target"] {
   if (!(target instanceof HTMLElement)) return "other";
@@ -145,6 +153,7 @@ export function GuidedDemo() {
   const [listingStatus, setListingStatus] = useState<ListingStatus>(OPEN);
   const [mode, setMode] = useState<GuidedDemoMode>("manual");
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
   // Record mode: time spent on the current view so far.
   const [viewElapsedMs, setViewElapsedMs] = useState(0);
   const [resetState, setResetState] = useState<DemoResetState>({ kind: "idle", message: "" });
@@ -165,6 +174,90 @@ export function GuidedDemo() {
   const statusRef = useRef<ListingStatus>(OPEN);
   const identityRef = useRef<GuidedDemoIdentity | null>(null);
   const completedActions = useRef(new Set<GuidedDemoAction>());
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioActivatedRef = useRef(false);
+  const audioFailedRef = useRef(false);
+  const audioClipDurationMsRef = useRef<number | null>(null);
+  const currentAudioClipRef = useRef<string | null>(null);
+  const mutedRef = useRef(false);
+
+  function getAudioElement() {
+    if (!audioRef.current) {
+      const audio = new Audio();
+      audio.preload = "none";
+      audio.onloadedmetadata = () => {
+        if (Number.isFinite(audio.duration)) audioClipDurationMsRef.current = audio.duration * 1000;
+      };
+      audio.onerror = () => {
+        audioFailedRef.current = true;
+        audioClipDurationMsRef.current = null;
+        currentAudioClipRef.current = null;
+      };
+      audioRef.current = audio;
+    }
+    return audioRef.current;
+  }
+
+  function activateAudio() {
+    audioActivatedRef.current = true;
+    if (!audioFailedRef.current) getAudioElement();
+  }
+
+  function stopAudio(reset = true) {
+    const audio = audioRef.current;
+    currentAudioClipRef.current = null;
+    audioClipDurationMsRef.current = null;
+    if (!audio) return;
+    audio.pause();
+    if (reset && Number.isFinite(audio.duration)) audio.currentTime = 0;
+  }
+
+  function startAudioClip(clip: string) {
+    if (!audioActivatedRef.current || mutedRef.current || audioFailedRef.current) return;
+    const audio = getAudioElement();
+    if (currentAudioClipRef.current === clip && !audio.paused) return;
+    stopAudio();
+    currentAudioClipRef.current = clip;
+    audio.src = `/audio/tour/${clip}.mp3`;
+    audio.muted = false;
+    audio.play().catch(() => {
+      audioFailedRef.current = true;
+      audioClipDurationMsRef.current = null;
+      currentAudioClipRef.current = null;
+      audio.pause();
+    });
+  }
+
+  function pauseAudio() {
+    audioRef.current?.pause();
+  }
+
+  function resumeAudio() {
+    const audio = audioRef.current;
+    if (!audio || !currentAudioClipRef.current || mutedRef.current || audioFailedRef.current) return;
+    audio.play().catch(() => {
+      audioFailedRef.current = true;
+      audioClipDurationMsRef.current = null;
+      currentAudioClipRef.current = null;
+      audio.pause();
+    });
+  }
+
+  function startCurrentViewAudio() {
+    if (!pausedRef.current) startAudioClip(audioPath(positionRef.current));
+  }
+
+  function toggleMute() {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    if (audioRef.current) audioRef.current.muted = next;
+    if (!next) {
+      if (!currentAudioClipRef.current && phaseRef.current === "running" && clockStartedAt.current !== null) {
+        startCurrentViewAudio();
+      } else resumeAudio();
+    }
+  }
 
   function changePhase(next: Phase) {
     phaseRef.current = next;
@@ -190,6 +283,8 @@ export function GuidedDemo() {
     bankedMsRef.current = 0;
     clockStartedAt.current = pausedRef.current ? null : performance.now();
     setViewElapsedMs(0);
+    if (pausedRef.current) stopAudio();
+    else startCurrentViewAudio();
   }
 
   function changePaused(next: boolean) {
@@ -204,10 +299,16 @@ export function GuidedDemo() {
       setResetState({ kind: "idle", message: "" });
       // While the next page is still loading, the clock starts once it has been placed.
       if (!busyRef.current) clockStartedAt.current = performance.now();
+      if (!busyRef.current) {
+        activateAudio();
+        if (currentAudioClipRef.current) resumeAudio();
+        else startCurrentViewAudio();
+      }
     } else {
       stopClock();
       changePaused(true);
       setViewElapsedMs(bankedMsRef.current);
+      pauseAudio();
     }
   }
 
@@ -251,6 +352,7 @@ export function GuidedDemo() {
 
   async function goTo(target: GuidedDemoPosition) {
     if (busyRef.current) return;
+    stopAudio();
     busyRef.current = true;
     setBusy(true);
     clockStartedAt.current = null;
@@ -301,6 +403,8 @@ export function GuidedDemo() {
     // As before, a new start is ignored only while a tour is running; it replaces a
     // stopped or completed one (its listing is removed when the new one is posted).
     if (phaseRef.current === "running" || busyRef.current) return;
+    if (nextMode === "manual") activateAudio();
+    stopAudio();
     forgetTour();
     setError("");
     modeRef.current = nextMode;
@@ -324,6 +428,7 @@ export function GuidedDemo() {
     } else {
       clockStartedAt.current = null;
       changePhase("complete");
+      startAudioClip("closing");
     }
   }
 
@@ -341,6 +446,7 @@ export function GuidedDemo() {
 
   async function finishDemo() {
     if (busyRef.current) return;
+    stopAudio();
     const runToken = activeRunToken.current;
     busyRef.current = true;
     setBusy(true);
@@ -367,6 +473,7 @@ export function GuidedDemo() {
   // again at step 1 (paused in record mode).
   async function resetDemo() {
     if (busyRef.current || !window.confirm(RESET_DEMO_CONFIRM_MESSAGE)) return;
+    stopAudio();
     busyRef.current = true;
     setBusy(true);
     let result: DemoResetState = { kind: "error", message: "Could not reset demo data. Please try again later." };
@@ -408,17 +515,32 @@ export function GuidedDemo() {
     });
     if (!command) return;
     event.preventDefault();
-    if (command === "togglePause") togglePause();
-    else if (command === "next") goNext();
-    else if (command === "previous") goBack();
-    else void finishDemo();
+    if (command === "togglePause") {
+      if (guidedDemoAudioKeyEffect(command) === "toggle-pause" && pausedRef.current) activateAudio();
+      togglePause();
+    } else if (command === "next") {
+      activateAudio();
+      goNext();
+    } else if (command === "previous") {
+      activateAudio();
+      goBack();
+    } else {
+      stopAudio();
+      void finishDemo();
+    }
   };
   const tickRef = useRef(() => {});
   tickRef.current = () => {
     if (clockStartedAt.current === null) return;
     const elapsed = elapsedOnView();
     setViewElapsedMs(elapsed);
-    if (elapsed >= guidedDemoViewDurationMs(positionRef.current)) goNext();
+    const target = guidedDemoViewDurationMs(positionRef.current);
+    const duration = effectiveGuidedDemoDurationMs(
+      target,
+      audioClipDurationMsRef.current,
+      audioActivatedRef.current && !mutedRef.current && !audioFailedRef.current
+    );
+    if (elapsed >= duration) goNext();
   };
 
   useEffect(() => {
@@ -501,8 +623,12 @@ export function GuidedDemo() {
             <span className="narrow:hidden"> · guided sample demo</span>
             {mode === "record" && paused && running && " · Paused"}
           </p>
-          {showControls && (
-            <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" className={secondaryControl} onClick={toggleMute} aria-label={`${muted ? "Unmute" : "Mute"} guided demo audio`}>
+              {muted ? "Unmute" : "Mute"}
+            </button>
+            {showControls && (
+              <>
               {mode === "manual" && (running || phase === "complete") && (
                 <button
                   type="button"
@@ -531,8 +657,9 @@ export function GuidedDemo() {
               >
                 ×
               </button>
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
 
         <div aria-live="polite" aria-atomic="true">
